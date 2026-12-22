@@ -1,0 +1,16 @@
+{
+  "name": "EPO LUXURY – Sols en résine",
+  "short_name": "EPO LUXURY",
+  "description": "Découvrez nos sols en résine et voyez-les chez vous en 3D.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121110",
+  "theme_color": "#121110",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
