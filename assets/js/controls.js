@@ -1,17 +1,8 @@
 // Panneau de choix : pièce, finition, teinte, aspect. Construit en DOM (pas d'innerHTML).
 
+import { el } from './dom.js';
 import { COLORWAYS, FINISHES, GLOSS_LEVELS, ROOMS } from './options.js';
-
-function el(tag, attributes = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attributes)) {
-    if (key === 'text') node.textContent = value;
-    else if (key === 'style') Object.assign(node.style, value);
-    else node.setAttribute(key, value);
-  }
-  for (const child of children) node.append(child);
-  return node;
-}
+import { STYLES, styleToConfig } from './styles.js';
 
 function radioGroup(container, { name, items, renderItem, onChange }) {
   container.replaceChildren(
@@ -35,6 +26,7 @@ function setChecked(container, value) {
  * @param {(changes: object) => void} onChange
  */
 export function mountControls(root, onChange) {
+  const styles = root.querySelector('[data-control="style"]');
   const rooms = root.querySelector('[data-control="room"]');
   const finishes = root.querySelector('[data-control="finish"]');
   const colorways = root.querySelector('[data-control="colorway"]');
@@ -42,6 +34,16 @@ export function mountControls(root, onChange) {
   const basePicker = root.querySelector('[data-control="base"]');
   const accentPicker = root.querySelector('[data-control="accent"]');
   const finishDescription = root.querySelector('[data-finish-description]');
+
+  radioGroup(styles, {
+    name: 'style',
+    items: STYLES,
+    renderItem: (style) => [
+      el('img', { class: 'style-thumb', src: style.photos[0].src, alt: '', width: 72, height: 72, loading: 'lazy', decoding: 'async' }),
+      el('span', { class: 'style-name', text: style.name }),
+    ],
+    onChange: (style) => onChange(styleToConfig(style)),
+  });
 
   radioGroup(rooms, {
     name: 'room',
@@ -85,6 +87,7 @@ export function mountControls(root, onChange) {
   accentPicker.addEventListener('input', () => onChange({ accent: accentPicker.value }));
 
   return function sync(config) {
+    setChecked(styles, config.style);
     setChecked(rooms, config.room);
     setChecked(finishes, config.finish);
     setChecked(gloss, config.gloss);

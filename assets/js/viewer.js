@@ -102,7 +102,8 @@ export function createViewer(canvas) {
   scene.add(floor);
   const reflection = createFloorReflection({ renderer, scene, camera, floor, lights: [sun, sky] });
 
-  const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xd3cabd, roughness: 0.92 });
+  // Murs blancs cassés, comme sur la plupart de nos chantiers.
+  const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xe2ddd5, roughness: 0.92 });
   let roomGroup = null;
   let walls = null;
   let currentRoom = null;
@@ -132,10 +133,38 @@ export function createViewer(canvas) {
     controls.update();
   }
 
+  let tileMeters = 2;
+  const textureLoader = new THREE.TextureLoader();
+
   function applyTextureRepeat() {
     if (!floorTexture || !currentRoom) return;
-    const tile = TILE_METERS[lastFloorKey.split('|')[0]] ?? 2;
-    floorTexture.repeat.set(currentRoom.width / tile, currentRoom.depth / tile);
+    floorTexture.repeat.set(currentRoom.width / tileMeters, currentRoom.depth / tileMeters);
+  }
+
+  function useFloorTexture(texture, wrapping, tile) {
+    floorTexture?.dispose();
+    floorTexture = texture;
+    floorTexture.colorSpace = THREE.SRGBColorSpace;
+    floorTexture.wrapS = wrapping;
+    floorTexture.wrapT = wrapping;
+    floorTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    tileMeters = tile;
+    floorMaterial.map = floorTexture;
+    floorMaterial.needsUpdate = true;
+    applyTextureRepeat();
+  }
+
+  // Texture photo d'un chantier : le motif miroir masque les raccords entre deux répétitions.
+  function loadPhotoTexture(key, look) {
+    textureLoader.load(
+      `assets/textures/${look.texture}.jpg`,
+      (texture) => {
+        if (key !== lastFloorKey) return texture.dispose(); // un autre sol a été choisi entre-temps
+        useFloorTexture(texture, THREE.MirroredRepeatWrapping, look.tileMeters);
+      },
+      undefined,
+      (error) => console.error('Texture de sol introuvable :', look.texture, error),
+    );
   }
 
   function setRoom(room) {
@@ -153,21 +182,20 @@ export function createViewer(canvas) {
     fitCamera(room);
   }
 
-  function setFloor({ finish, base, accent }, gloss) {
+  /**
+   * @param {{finish: string, base: string, accent: string}} config
+   * @param {object} gloss niveau de brillance (options.js)
+   * @param {object|null} look réglages d'un rendu signature (styles.js), ou null
+   */
+  function setFloor({ finish, base, accent }, gloss, look = null) {
     reflection.setStrength(gloss.reflectivity, gloss.blur);
-    const key = `${finish}|${base}|${accent}`;
+    const key = look?.texture ? `photo|${look.texture}` : `${finish}|${base}|${accent}`;
     if (key !== lastFloorKey) {
       lastFloorKey = key;
-      floorTexture?.dispose();
-      floorTexture = new THREE.CanvasTexture(createFloorCanvas({ finish, base, accent }));
-      floorTexture.colorSpace = THREE.SRGBColorSpace;
-      floorTexture.wrapS = THREE.RepeatWrapping;
-      floorTexture.wrapT = THREE.RepeatWrapping;
-      floorTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      floorMaterial.map = floorTexture;
-      applyTextureRepeat();
+      if (look?.texture) loadPhotoTexture(key, look);
+      else useFloorTexture(new THREE.CanvasTexture(createFloorCanvas({ finish, base, accent })), THREE.RepeatWrapping, TILE_METERS[finish] ?? 2);
     }
-    floorMaterial.metalness = METALNESS[finish] ?? 0;
+    floorMaterial.metalness = look?.metalness ?? METALNESS[finish] ?? 0;
     floorMaterial.roughness = gloss.roughness;
     floorMaterial.clearcoat = gloss.clearcoat;
     floorMaterial.clearcoatRoughness = gloss.clearcoatRoughness;

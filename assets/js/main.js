@@ -3,6 +3,7 @@
 import { buildQuoteMailto, parseConfig, serializeConfig, summarize, updateConfig, validateContact } from './config.js';
 import { mountControls, mountExplainers } from './controls.js';
 import { GLOSS_LEVELS, LAYERS, ROOMS, STEPS, findById } from './options.js';
+import { findStyle } from './styles.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -46,7 +47,7 @@ function render(previous) {
   window.history.replaceState(null, '', `?${serializeConfig(config)}${window.location.hash}`);
   if (!viewer) return;
   if (!previous || previous.room !== config.room) viewer.setRoom(findById(ROOMS, config.room));
-  viewer.setFloor(config, findById(GLOSS_LEVELS, config.gloss));
+  viewer.setFloor(config, findById(GLOSS_LEVELS, config.gloss), findStyle(config.style)?.look ?? null);
 }
 
 function setConfig(changes) {
@@ -69,7 +70,7 @@ function downloadCapture() {
   if (!viewer) return;
   const link = document.createElement('a');
   link.href = viewer.capture();
-  link.download = `epo-luxury-maquette-${config.room}-${config.finish}.png`;
+  link.download = `epo-luxury-maquette-${config.room}-${config.style || config.finish}.png`;
   link.click();
 }
 

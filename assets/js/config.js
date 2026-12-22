@@ -2,6 +2,7 @@
 // Aucune dépendance au navigateur, pour pouvoir être testées avec `node --test`.
 
 import { COLORWAYS, FINISHES, GLOSS_LEVELS, ROOMS, findById } from './options.js';
+import { findStyle, styleToConfig } from './styles.js';
 
 export const CONTACT_EMAIL = 'epoluxury.paris@outlook.com';
 export const MAX_SURFACE_M2 = 10000;
@@ -14,7 +15,11 @@ export const DEFAULT_CONFIG = Object.freeze({
   base: COLORWAYS[3].base,
   accent: COLORWAYS[3].accent,
   gloss: 'brillant',
+  style: '',
 });
+
+// Modifier la finition ou les couleurs à la main quitte le rendu signature choisi.
+const STYLE_OVERRIDES = ['finish', 'base', 'accent'];
 
 function pickId(list, value, fallback) {
   return findById(list, value) ? value : fallback;
@@ -32,24 +37,30 @@ export function normalizeConfig(input = {}) {
     base: pickColor(input.base, DEFAULT_CONFIG.base),
     accent: pickColor(input.accent, DEFAULT_CONFIG.accent),
     gloss: pickId(GLOSS_LEVELS, input.gloss, DEFAULT_CONFIG.gloss),
+    style: findStyle(input.style) ? input.style : '',
   });
 }
 
 /** Copie modifiée de la configuration (jamais de mutation). */
 export function updateConfig(config, changes) {
-  return normalizeConfig({ ...config, ...changes });
+  const leavesStyle = !('style' in changes) && STYLE_OVERRIDES.some((key) => key in changes);
+  return normalizeConfig({ ...config, ...(leavesStyle ? { style: '' } : {}), ...changes });
 }
 
 /** Lit une configuration depuis une chaîne de requête (`?room=...`). */
 export function parseConfig(search) {
-  const params = new URLSearchParams(search);
-  return normalizeConfig(Object.fromEntries(params.entries()));
+  const params = Object.fromEntries(new URLSearchParams(search).entries());
+  // `?style=...` seul (lien depuis l'application) : on part des réglages de ce rendu.
+  const style = findStyle(params.style);
+  return normalizeConfig(style ? { ...styleToConfig(style), ...params } : params);
 }
 
 /** Chaîne de requête pour le lien de partage. */
 export function serializeConfig(config) {
-  const { room, finish, base, accent, gloss } = normalizeConfig(config);
-  return new URLSearchParams({ room, finish, base, accent, gloss }).toString();
+  const { room, finish, base, accent, gloss, style } = normalizeConfig(config);
+  const params = new URLSearchParams({ room, finish, base, accent, gloss });
+  if (style) params.set('style', style);
+  return params.toString();
 }
 
 /** Nom lisible de la teinte : nom du coloris s'il correspond, sinon codes couleur. */
@@ -61,12 +72,14 @@ export function describeColors({ base, accent }) {
 /** Lignes du récapitulatif affiché et envoyé dans la demande de devis. */
 export function summarize(config) {
   const c = normalizeConfig(config);
-  return [
-    ['Pièce', findById(ROOMS, c.room).label],
-    ['Finition', findById(FINISHES, c.finish).label],
-    ['Teinte', describeColors(c)],
-    ['Aspect', findById(GLOSS_LEVELS, c.gloss).label],
-  ];
+  const style = findStyle(c.style);
+  const look = style
+    ? [['Rendu', style.name]]
+    : [
+        ['Finition', findById(FINISHES, c.finish).label],
+        ['Teinte', describeColors(c)],
+      ];
+  return [['Pièce', findById(ROOMS, c.room).label], ...look, ['Aspect', findById(GLOSS_LEVELS, c.gloss).label]];
 }
 
 function cleanText(value, maxLength) {
@@ -117,6 +130,8 @@ export function buildQuoteMailto(config, contact, shareUrl) {
   lines.push(`Nom : ${contact.name}`, `Téléphone : ${contact.phone}`);
   if (contact.city) lines.push(`Ville du chantier : ${contact.city}`);
 
-  const subject = `Demande de devis – ${findById(FINISHES, normalizeConfig(config).finish).label}`;
+  const normalized = normalizeConfig(config);
+  const lookName = findStyle(normalized.style)?.name ?? findById(FINISHES, normalized.finish).label;
+  const subject = `Demande de devis – ${lookName}`;
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
 }

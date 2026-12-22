@@ -534,3 +534,37 @@ h1 em, h2 em { color: var(--gold); font-style: italic; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 1ms !important; }
 }
+
+/* Rendus signature : vignettes photo défilant horizontalement */
+.choices--styles {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.choice--style {
+  flex: 0 0 88px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  scroll-snap-align: start;
+}
+.choice--style:has(input:checked) { background: none; color: var(--ivory); }
+.style-thumb {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  transition: border-color var(--duration);
+}
+.choice--style:has(input:checked) .style-thumb { border-color: var(--gold); }
+.choice--style:has(input:focus-visible) .style-thumb { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.style-name { font-size: 0.75rem; line-height: 1.25; }
+.panel__more { margin-left: 0.5rem; font-size: 0.75rem; font-weight: 400; letter-spacing: 0; text-transform: none; }

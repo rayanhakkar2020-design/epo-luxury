@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kaEog0AsPo4/9apXRMvp5eF3zpfBg9ltlJNNm2KUPio='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kaEog0AsPo4/9apXRMvp5eF3zpfBg9ltlJNNm2KUPio='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:">
 <title>Configurateur 3D – EPO LUXURY PARIS</title>
 <meta name="description" content="Visualisez votre futur sol en résine époxy en 3D : finition, teinte, brillance. Puis demandez votre devis à EPO LUXURY PARIS.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="assets/css/configurateur.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <script type="module" src="assets/js/main.js"></script>
@@ -24,6 +28,7 @@
   </a>
   <nav aria-label="Navigation principale">
     <ul class="nav">
+      <li><a href="./">Nos rendus</a></li>
       <li><a href="#configurateur">Maquette 3D</a></li>
       <li><a href="#couches">Les couches</a></li>
       <li><a href="#methode">Notre méthode</a></li>
@@ -55,6 +60,12 @@
     </div>
 
     <form id="controls" class="panel" aria-label="Choix du sol">
+      <fieldset class="panel__group">
+        <legend>Nos rendus signature <a class="panel__more" href="./">voir les photos</a></legend>
+        <div class="choices choices--styles" data-control="style"></div>
+        <p class="panel__note">Textures prises sur nos chantiers. Ou composez le vôtre ci-dessous.</p>
+      </fieldset>
+
       <fieldset class="panel__group">
         <legend>1. La pièce</legend>
         <div class="choices choices--pills" data-control="room"></div>
