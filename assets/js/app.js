@@ -3,7 +3,7 @@
 
 import { el } from './dom.js';
 import { STEPS } from './options.js';
-import { FAMILIES, STYLES } from './styles.js';
+import { FAMILIES, STYLES, renderOf } from './styles.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const familyLabel = (id) => FAMILIES.find((family) => family.id === id)?.label ?? '';
@@ -24,19 +24,19 @@ function picture(photo, eager) {
 
 /** Carrousel horizontal de photos avec points de pagination. */
 function carousel(style, eager) {
+  const images = [...style.photos, renderOf(style)];
   const track = el(
     'div',
     { class: 'carousel__track', tabindex: '0', 'aria-label': `Photos de chantier : ${style.name}` },
-    style.photos.map((photo, index) =>
-      el('figure', { class: 'carousel__slide', 'aria-label': `Photo ${index + 1} sur ${style.photos.length}` }, [
+    images.map((photo, index) =>
+      el('figure', { class: `carousel__slide${photo.isRender ? ' carousel__slide--render' : ''}`, 'aria-label': `Image ${index + 1} sur ${images.length}` }, [
         picture(photo, eager && index === 0),
+        photo.isRender ? el('figcaption', { class: 'render-tag', text: 'Rendu 3D · non contractuel' }) : '',
       ]),
     ),
   );
   const root = el('div', { class: 'carousel' }, [track]);
-  if (style.photos.length < 2) return root;
-
-  const dots = style.photos.map((_, index) =>
+  const dots = images.map((_, index) =>
     el('button', { type: 'button', class: 'carousel__dot', 'aria-label': `Voir la photo ${index + 1}` }),
   );
   dots.forEach((dot, index) =>
@@ -50,7 +50,7 @@ function carousel(style, eager) {
   update();
   root.append(
     el('div', { class: 'carousel__dots' }, dots),
-    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photos · glissez ←` }),
+    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + rendu 3D · glissez ←` }),
   );
   return root;
 }

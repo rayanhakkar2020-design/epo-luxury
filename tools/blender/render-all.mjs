@@ -1,0 +1,29 @@
+// Rend en photoréaliste (Blender Cycles) chaque rendu du catalogue, dans assets/img/rendus-3d/.
+// Usage : BLENDER_PYTHON=/chemin/python-avec-bpy node tools/blender/render-all.mjs [id ...]
+// Sans BLENDER_PYTHON, utilise `python3` (qui doit pouvoir importer bpy).
+
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { STYLES } from '../../assets/js/styles.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const python = process.env.BLENDER_PYTHON || 'python3';
+const samples = process.env.SAMPLES || '64';
+const wanted = process.argv.slice(2);
+const styles = wanted.length ? STYLES.filter((style) => wanted.includes(style.id)) : STYLES;
+
+for (const style of styles) {
+  const started = Date.now();
+  const out = `${root}assets/img/rendus-3d/${style.id}.jpg`;
+  const result = spawnSync(
+    python,
+    [`${root}tools/blender/render_floor.py`, '--look', JSON.stringify(style.look), '--out', out, '--samples', samples, '--res', '864', '1080'],
+    { encoding: 'utf8' },
+  );
+  if (result.status !== 0) {
+    console.error(`Échec du rendu ${style.id} :\n${result.stderr.slice(-2000)}`);
+    process.exitCode = 1;
+    continue;
+  }
+  console.log(`${style.id} : ${Math.round((Date.now() - started) / 1000)} s`);
+}

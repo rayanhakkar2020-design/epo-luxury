@@ -27,7 +27,7 @@ export const STYLES = Object.freeze([
       photo('blanc-noir-salle-de-bain', 1126, 1400, 'Salle de bain, sol blanc veiné de noir'),
       photo('blanc-noir-escalier', 1206, 1108, 'Palier et escalier en résine blanche veinée de noir'),
     ],
-    look: { texture: 'blanc-noir', tileMeters: 3.2, metalness: 0, base: '#f2f1ee', accent: '#111111' },
+    look: { texture: 'blanc-noir', tileMeters: 4.5, metalness: 0, base: '#f2f1ee', accent: '#111111' },
   },
   {
     id: 'blanc-veine',
@@ -150,6 +150,19 @@ export const STYLES = Object.freeze([
     look: { finish: 'paillettes', metalness: 0.05, base: '#3a3b3e', accent: '#d9d9d9' },
   },
 ].map((style) => Object.freeze(style)));
+
+// Rendu photoréaliste Blender (tools/blender/render-all.mjs), affiché après les photos.
+export const RENDER_SIZE = Object.freeze({ width: 864, height: 1080 });
+
+/** Image du rendu 3D photoréaliste d'un style. */
+export function renderOf(style) {
+  return Object.freeze({
+    src: `assets/img/rendus-3d/${style.id}.jpg`,
+    ...RENDER_SIZE,
+    alt: `Rendu 3D photoréaliste : ${style.name} dans une pièce lumineuse`,
+    isRender: true,
+  });
+}
 
 export function findStyle(id) {
   return STYLES.find((style) => style.id === id);
