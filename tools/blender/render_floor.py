@@ -1,0 +1,327 @@
+"""Rendu photoréaliste (Blender Cycles) d'un sol EPO LUXURY dans une pièce type de chantier.
+
+Pièce blanche avec puits de lumière, baie vitrée à cadre noir, spots encastrés et plinthes :
+le décor que l'on retrouve sur la plupart des photos de chantier. Le sol est une résine
+très brillante (vernis « coat ») dont la teinte vient d'une texture photo ou d'un motif généré.
+
+Usage (Blender 5.2+ en module Python `bpy`, ou `blender -b -P`) :
+    python render_floor.py --look '<json>' --out rendu.jpg [--samples 96] [--res 1080 1350]
+`look` reprend le champ `look` d'un rendu de assets/js/styles.js.
+"""
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy  # doit précéder addon_utils, fourni par Blender
+import addon_utils  # noqa: E402
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[2]
+TEXTURES = ROOT / "assets" / "textures"
+
+ROOM_W, ROOM_D, ROOM_H = 6.0, 7.0, 2.8  # largeur (x), profondeur (y), hauteur (z), en mètres
+WALL_T = 0.15
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--look", required=True, help="JSON du champ look (styles.js)")
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--samples", type=int, default=96)
+    parser.add_argument("--res", type=int, nargs=2, default=[1080, 1350])
+    parser.add_argument("--percent", type=int, default=100)
+    return parser.parse_args(argv)
+
+
+def srgb_to_linear(value):
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def hex_color(code):
+    code = code.lstrip("#")
+    return tuple(srgb_to_linear(int(code[i : i + 2], 16) / 255) for i in (0, 2, 4)) + (1.0,)
+
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    return scene
+
+
+def box(name, size, location, material):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    obj.data.materials.append(material)
+    return obj
+
+
+def plane(name, size, location, rotation, material):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=location, rotation=rotation)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (size[0], size[1], 1)
+    bpy.ops.object.transform_apply(scale=True)
+    obj.data.materials.append(material)
+    return obj
+
+
+def simple_material(name, color, roughness=0.5, metallic=0.0):
+    mat = bpy.data.materials.new(name)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = color
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    return mat
+
+
+def emission_material(name, color, strength):
+    mat = bpy.data.materials.new(name)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    emit = nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = color
+    emit.inputs["Strength"].default_value = strength
+    out = nodes.new("ShaderNodeOutputMaterial")
+    links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
+def glass_material():
+    mat = bpy.data.materials.new("Verre")
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.9, 0.95, 0.97, 1)
+    bsdf.inputs["Roughness"].default_value = 0.0
+    bsdf.inputs["Transmission Weight"].default_value = 1.0
+    bsdf.inputs["IOR"].default_value = 1.45
+    return mat
+
+
+def floor_color_nodes(nodes, links, look):
+    """Retourne la sortie couleur du sol : texture photo, ou motif généré selon la finition."""
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    if look.get("texture"):
+        mapping = nodes.new("ShaderNodeMapping")
+        tile = float(look.get("tileMeters", 3))
+        # Le plan du sol a des UV 0–1 : on répète la photo tous les `tile` mètres.
+        mapping.inputs["Scale"].default_value = (ROOM_W / tile, ROOM_D / tile, 1)
+        image = nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(TEXTURES / f"{look['texture']}.jpg"))
+        image.extension = "MIRROR"  # répétition en miroir : pas de raccord visible
+        image.interpolation = "Cubic"
+        links.new(texcoord.outputs["UV"], mapping.inputs["Vector"])
+        links.new(mapping.outputs["Vector"], image.inputs["Vector"])
+        return image.outputs["Color"]
+
+    base, accent = hex_color(look["base"]), hex_color(look["accent"])
+    finish = look.get("finish", "marbre")
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = base
+    ramp.color_ramp.elements[1].color = accent
+    if finish == "paillettes":
+        # Paillettes de ~4 mm : chaque cellule tire une teinte au hasard (fond, gris ou clair).
+        voronoi = nodes.new("ShaderNodeTexVoronoi")
+        voronoi.inputs["Scale"].default_value = 240
+        links.new(texcoord.outputs["Object"], voronoi.inputs["Vector"])
+        gray = nodes.new("ShaderNodeRGBToBW")
+        links.new(voronoi.outputs["Color"], gray.inputs["Color"])
+        ramp.color_ramp.interpolation = "CONSTANT"
+        ramp.color_ramp.elements[1].position = 0.75
+        mid = ramp.color_ramp.elements.new(0.63)
+        mid.color = tuple(0.5 * (b + a) for b, a in zip(base[:3], accent[:3])) + (1.0,)
+        ramp.color_ramp.elements[0].color = base
+        links.new(gray.outputs["Val"], ramp.inputs["Fac"])
+        return ramp.outputs["Color"]
+
+    noise = nodes.new("ShaderNodeTexNoise")
+    metallic_finish = finish == "metallise"
+    # Métallisé : nuages riches en détails. Marbre : peu de détails, pour de longues veines nettes.
+    noise.inputs["Scale"].default_value = 0.55 if metallic_finish else 0.22
+    noise.inputs["Detail"].default_value = 9 if metallic_finish else 3
+    noise.inputs["Roughness"].default_value = 0.62 if metallic_finish else 0.5
+    noise.inputs["Distortion"].default_value = 2.6 if metallic_finish else 0.6
+    links.new(texcoord.outputs["Object"], noise.inputs["Vector"])
+    if finish == "metallise":
+        # Nuages de pigments : passage doux de la base à l'accent.
+        # Le fond domine, l'accent forme des coulées.
+        ramp.color_ramp.elements[0].position = 0.52
+        ramp.color_ramp.elements[1].position = 0.7
+        links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+        return ramp.outputs["Color"]
+    # Marbre : veines fines là où le bruit passe par 0,5 (|bruit − 0,5| proche de 0).
+    centered = nodes.new("ShaderNodeMath")
+    centered.operation = "SUBTRACT"
+    centered.inputs[1].default_value = 0.5
+    distance = nodes.new("ShaderNodeMath")
+    distance.operation = "ABSOLUTE"
+    links.new(noise.outputs["Fac"], centered.inputs[0])
+    links.new(centered.outputs["Value"], distance.inputs[0])
+    ramp.color_ramp.elements[0].color = accent
+    ramp.color_ramp.elements[0].position = 0.008
+    ramp.color_ramp.elements[1].color = base
+    ramp.color_ramp.elements[1].position = 0.016
+    links.new(distance.outputs["Value"], ramp.inputs["Fac"])
+    return ramp.outputs["Color"]
+
+
+def resin_material(look):
+    mat = bpy.data.materials.new("Resine")
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    links.new(floor_color_nodes(nodes, links, look), bsdf.inputs["Base Color"])
+    bsdf.inputs["Metallic"].default_value = float(look.get("metalness", 0))
+    bsdf.inputs["Roughness"].default_value = 0.22
+    # Vernis : couche transparente très lisse, responsable de l'effet miroir.
+    bsdf.inputs["Coat Weight"].default_value = 1.0
+    bsdf.inputs["Coat Roughness"].default_value = 0.015
+    bsdf.inputs["Coat IOR"].default_value = 1.55
+    # Très légère ondulation de surface : une résine coulée n'est jamais un miroir parfait.
+    wave = nodes.new("ShaderNodeTexNoise")
+    wave.inputs["Scale"].default_value = 1.6
+    wave.inputs["Detail"].default_value = 2
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.025
+    links.new(nodes.new("ShaderNodeTexCoord").outputs["Object"], wave.inputs["Vector"])
+    links.new(wave.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Coat Normal"])
+    return mat
+
+
+def build_room(look):
+    wall = simple_material("Mur", (0.82, 0.81, 0.79, 1), roughness=0.85)
+    frame = simple_material("Cadre", (0.015, 0.015, 0.016, 1), roughness=0.35, metallic=0.6)
+    skirting = simple_material("Plinthe", (0.75, 0.74, 0.72, 1), roughness=0.3)
+    sky = emission_material("Ciel", (0.85, 0.9, 1.0, 1), 3.0)
+    garden = emission_material("Exterieur", (0.62, 0.7, 0.66, 1), 1.6)
+    spot = emission_material("Spot", (1.0, 0.93, 0.82, 1), 60.0)
+
+    floor = plane("Sol", (ROOM_W, ROOM_D), (0, 0, 0), (0, 0, 0), resin_material(look))
+    floor.data.uv_layers.active  # UV 0–1 par défaut sur un plan
+    half_w, half_d = ROOM_W / 2, ROOM_D / 2
+
+    # Murs : arrière (baie vitrée), gauche, droite, avant (derrière la caméra, pour le reflet).
+    box("Mur_gauche", (WALL_T, ROOM_D, ROOM_H), (-half_w - WALL_T / 2, 0, ROOM_H / 2), wall)
+    box("Mur_droit", (WALL_T, ROOM_D, ROOM_H), (half_w + WALL_T / 2, 0, ROOM_H / 2), wall)
+    box("Mur_avant", (ROOM_W, WALL_T, ROOM_H), (0, -half_d - WALL_T / 2, ROOM_H / 2), wall)
+    # Mur du fond percé d'une baie de 3,4 m × 2,3 m.
+    bay_w, bay_h = 3.4, 2.3
+    side = (ROOM_W - bay_w) / 2
+    y_back = half_d + WALL_T / 2
+    box("Fond_gauche", (side, WALL_T, ROOM_H), (-half_w + side / 2, y_back, ROOM_H / 2), wall)
+    box("Fond_droit", (side, WALL_T, ROOM_H), (half_w - side / 2, y_back, ROOM_H / 2), wall)
+    box("Fond_linteau", (bay_w, WALL_T, ROOM_H - bay_h), (0, y_back, bay_h + (ROOM_H - bay_h) / 2), wall)
+    # Baie : cadre noir, trois vantaux, verre, extérieur lumineux.
+    for i in range(4):
+        x = -bay_w / 2 + i * bay_w / 3
+        box(f"Montant_{i}", (0.06, 0.08, bay_h), (x, half_d + 0.02, bay_h / 2), frame)
+    box("Traverse_haut", (bay_w, 0.08, 0.06), (0, half_d + 0.02, bay_h - 0.03), frame)
+    box("Traverse_bas", (bay_w, 0.08, 0.04), (0, half_d + 0.02, 0.02), frame)
+    plane("Verre", (bay_w, bay_h), (0, half_d + 0.04, bay_h / 2), (math.pi / 2, 0, 0), glass_material())
+    plane("Dehors", (bay_w + 2, bay_h + 1.5), (0, half_d + 1.2, bay_h / 2), (math.pi / 2, 0, 0), garden)
+
+    # Plafond percé d'un puits de lumière de 1,6 m × 2,4 m.
+    sk_w, sk_d, sk_y = 1.6, 2.4, -0.4
+    ceil = lambda name, w, d, x, y: box(name, (w, d, 0.1), (x, y, ROOM_H + 0.05), wall)
+    ceil("Plafond_gauche", (ROOM_W - sk_w) / 2, ROOM_D, -(ROOM_W + sk_w) / 4, 0)
+    ceil("Plafond_droit", (ROOM_W - sk_w) / 2, ROOM_D, (ROOM_W + sk_w) / 4, 0)
+    front_d = sk_y - sk_d / 2 + half_d
+    back_d = half_d - (sk_y + sk_d / 2)
+    ceil("Plafond_avant", sk_w, front_d, 0, -half_d + front_d / 2)
+    ceil("Plafond_arriere", sk_w, back_d, 0, half_d - back_d / 2)
+    # Gaine du puits et ciel au-dessus.
+    for sign in (-1, 1):
+        box(f"Gaine_x{sign}", (0.05, sk_d, 0.6), (sign * sk_w / 2, sk_y, ROOM_H + 0.3), wall)
+        box(f"Gaine_y{sign}", (sk_w, 0.05, 0.6), (0, sk_y + sign * sk_d / 2, ROOM_H + 0.3), wall)
+    plane("Ciel", (sk_w, sk_d), (0, sk_y, ROOM_H + 0.6), (math.pi, 0, 0), sky)
+
+    # Spots encastrés : ils se reflètent en points lumineux dans la résine.
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.055, depth=0.01, location=(0, 0, 0))
+    template = bpy.context.active_object
+    template.data.materials.append(spot)
+    for x in (-1.8, 1.8):
+        for y in (-2.4, -0.4, 1.6):
+            copy = template.copy()
+            copy.location = (x, y, ROOM_H - 0.006)
+            bpy.context.collection.objects.link(copy)
+    bpy.data.objects.remove(template)
+
+    # Plinthes (remontée en résine) au pied des murs latéraux et du fond.
+    for name, size, loc in (
+        ("Plinthe_g", (0.012, ROOM_D, 0.08), (-half_w + 0.006, 0, 0.04)),
+        ("Plinthe_d", (0.012, ROOM_D, 0.08), (half_w - 0.006, 0, 0.04)),
+        ("Plinthe_fg", (side, 0.012, 0.08), (-half_w + side / 2, half_d - 0.006, 0.04)),
+        ("Plinthe_fd", (side, 0.012, 0.08), (half_w - side / 2, half_d - 0.006, 0.04)),
+    ):
+        box(name, size, loc, skirting)
+
+    # Lumière du jour : grande source douce dans le puits et devant la baie.
+    bpy.ops.object.light_add(type="AREA", location=(0, sk_y, ROOM_H + 0.5))
+    skylight = bpy.context.active_object
+    skylight.data.shape = "RECTANGLE"
+    skylight.data.size, skylight.data.size_y = sk_w, sk_d
+    skylight.data.energy = 420
+    bpy.ops.object.light_add(type="AREA", location=(0, half_d + 0.6, bay_h / 2), rotation=(math.pi / 2, 0, 0))
+    bay_light = bpy.context.active_object
+    bay_light.data.shape = "RECTANGLE"
+    bay_light.data.size, bay_light.data.size_y = bay_w, bay_h
+    bay_light.data.energy = 260
+
+
+def add_camera(scene):
+    # Vue « photo de chantier » : debout près de l'entrée, téléphone en grand-angle.
+    cam_data = bpy.data.cameras.new("Camera")
+    cam_data.lens = 17
+    cam_data.sensor_width = 36
+    cam = bpy.data.objects.new("Camera", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = (-1.2, -ROOM_D / 2 + 0.35, 1.55)
+    target = Vector((0.5, 1.4, -0.15))
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+
+
+def configure_render(scene, args):
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = args.samples
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.02
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 8
+    scene.cycles.glossy_bounces = 4
+    scene.cycles.transmission_bounces = 4
+    scene.render.resolution_x, scene.render.resolution_y = args.res
+    scene.render.resolution_percentage = args.percent
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -0.9
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = 84
+    world = bpy.data.worlds.new("Monde")
+    world.color = (0.02, 0.02, 0.022)
+    scene.world = world
+    scene.render.filepath = str(args.out)
+
+
+def main():
+    args = parse_args()
+    look = json.loads(args.look)
+    scene = reset_scene()
+    build_room(look)
+    add_camera(scene)
+    configure_render(scene, args)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.render.render(write_still=True)
+    print(json.dumps({"out": str(args.out), "res": args.res, "samples": args.samples}))
+
+
+if __name__ == "__main__":
+    main()
