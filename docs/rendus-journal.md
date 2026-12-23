@@ -9,7 +9,7 @@ Référence visuelle : `assets/img/realisations/` (photos réelles).
 
 ## À faire (par ordre de priorité)
 
-- [ ] **Extérieur derrière la baie** : remplacer l'aplat lumineux par un ciel en dégradé et une silhouette de jardin floue, pour des reflets plus crédibles dans la résine.
+- [x] **Extérieur derrière la baie** : remplacer l'aplat lumineux par un ciel en dégradé et une silhouette de jardin floue, pour des reflets plus crédibles dans la résine.
 - [ ] **Netteté du premier plan** : ajouter une micro-variation procédurale (nuances, fines veines) par-dessus la texture photo, pour masquer le flou des textures 1024 px près de la caméra.
 - [ ] **Pièce adaptée à chaque rendu** : mobilier simple selon « Idéal pour » (canapé pour un séjour, fauteuils de coiffure pour l'émeraude, voiture pour les paillettes), pour donner l'échelle.
 - [ ] **Deuxième point de vue** : un gros plan rasant du sol par rendu (reflets, profondeur de la résine), ajouté au carrousel.
@@ -21,3 +21,4 @@ Référence visuelle : `assets/img/realisations/` (photos réelles).
 ## Journal
 
 - 2026-12-23 : première série de 12 rendus (pièce type, puits de lumière, baie, spots, résine vernie).
+- 2026-12-23 (séance 1) : extérieur réaliste derrière la baie (ligne d'arbres irrégulière, horizon clair, ciel bleu), calé en hauteur réelle (mètres) ; il se reflète dans les sols foncés. À revoir : feuillage encore uni de près, ajouter du relief.
