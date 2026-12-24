@@ -12,12 +12,15 @@ Usage (Blender 5.2+ en module Python `bpy`, ou `blender -b -P`) :
 import argparse
 import json
 import math
+import tempfile
 import sys
 from pathlib import Path
 
 import bpy  # doit précéder addon_utils, fourni par Blender
 import addon_utils  # noqa: E402
-from mathutils import Vector
+from mathutils import Vector  # noqa: E402
+
+from furniture import add_furniture  # noqa: E402  (même dossier que ce script)
 
 ROOT = Path(__file__).resolve().parents[2]
 TEXTURES = ROOT / "assets" / "textures"
@@ -34,6 +37,7 @@ def parse_args():
     parser.add_argument("--samples", type=int, default=96)
     parser.add_argument("--res", type=int, nargs=2, default=[1080, 1350])
     parser.add_argument("--percent", type=int, default=100)
+    parser.add_argument("--scene", default="vide", help="mobilier : salon, chambre, cuisine… (furniture.py)")
     return parser.parse_args(argv)
 
 
@@ -95,6 +99,60 @@ def emission_material(name, color, strength):
     return mat
 
 
+def exterior_material():
+    """Vue par la baie : haie floue en bas, horizon voilé, ciel bleu en haut (lumière émise)."""
+    mat = bpy.data.materials.new("Exterieur")
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    coords = nodes.new("ShaderNodeTexCoord")
+    # Position monde en mètres : Z = hauteur au-dessus du sol, X = position le long de la baie.
+    geometry = nodes.new("ShaderNodeNewGeometry")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(geometry.outputs["Position"], split.inputs["Vector"])
+    # Ligne d'horizon ondulée : la cime des arbres et des haies n'est jamais droite.
+    wobble = nodes.new("ShaderNodeTexNoise")
+    wobble.inputs["Scale"].default_value = 1.6
+    wobble.inputs["Detail"].default_value = 6
+    # Bruit selon X seulement : une silhouette de cimes, pas des taches.
+    along_x = nodes.new("ShaderNodeCombineXYZ")
+    links.new(split.outputs["X"], along_x.inputs["X"])
+    links.new(along_x.outputs["Vector"], wobble.inputs["Vector"])
+    offset = nodes.new("ShaderNodeMath")
+    offset.operation = "MULTIPLY_ADD"
+    # La baie ne voit qu'une bande étroite du plan (≈ 0,48 à 0,60) : petites amplitudes.
+    offset.inputs[1].default_value = 0.6
+    offset.inputs[2].default_value = -0.3
+    links.new(wobble.outputs["Fac"], offset.inputs[0])
+    height = nodes.new("ShaderNodeMath")
+    height.operation = "ADD"
+    links.new(split.outputs["Z"], height.inputs[0])
+    links.new(offset.outputs["Value"], height.inputs[1])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    stops = (
+        # Facteur = (hauteur en mètres + 1) / 5 : arbres jusqu'à ≈ 1,5 m, ciel au-dessus.
+        (0.0, (0.03, 0.06, 0.025)),  # pied de haie, à l'ombre
+        (0.25, (0.05, 0.11, 0.04)),  # feuillage
+        (0.495, (0.2, 0.32, 0.12)),  # cimes éclairées
+        (0.505, (0.8, 0.86, 0.9)),  # horizon voilé
+        (0.85, (0.32, 0.52, 0.9)),  # ciel
+    )
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0][0], stops[0][1] + (1,)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = stops[-1][0], stops[-1][1] + (1,)
+    for position, color in stops[1:-1]:
+        ramp.color_ramp.elements.new(position).color = color + (1,)
+    normalized = nodes.new("ShaderNodeMapRange")
+    normalized.inputs["From Min"].default_value = -1.0
+    normalized.inputs["From Max"].default_value = 4.0
+    links.new(height.outputs["Value"], normalized.inputs["Value"])
+    links.new(normalized.outputs["Result"], ramp.inputs["Fac"])
+    emit = nodes.new("ShaderNodeEmission")
+    emit.inputs["Strength"].default_value = 1.5
+    links.new(ramp.outputs["Color"], emit.inputs["Color"])
+    out = nodes.new("ShaderNodeOutputMaterial")
+    links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
 def glass_material():
     mat = bpy.data.materials.new("Verre")
     bsdf = mat.node_tree.nodes["Principled BSDF"]
@@ -105,6 +163,45 @@ def glass_material():
     return mat
 
 
+def sharpened_texture(path):
+    """Copie de la photo agrandie ×2 et renforcée (netteté des veines au premier plan).
+
+    Utilise Pillow s'il est installé ; sinon, la photo d'origine.
+    """
+    try:
+        from PIL import Image, ImageFilter
+    except ImportError:
+        return str(path)
+    out = Path(tempfile.gettempdir()) / f"epo-hd-{path.stem}.png"
+    if not out.exists():
+        with Image.open(path) as photo:
+            big = photo.convert("RGB").resize((photo.width * 2, photo.height * 2), Image.LANCZOS)
+            big.filter(ImageFilter.UnsharpMask(radius=2.4, percent=110, threshold=2)).save(out)
+    return str(out)
+
+
+def with_fine_detail(nodes, links, texcoord, color):
+    """Ajoute le grain fin d'une vraie résine (nuances de quelques cm et de quelques mm).
+
+    Les photos de chantier font ~4 mm par pixel : de près elles deviennent floues.
+    Ce détail procédural, très discret, redonne de la matière au premier plan.
+    """
+    result = color
+    for scale, strength in ((45.0, 0.16), (320.0, 0.09)):
+        grain = nodes.new("ShaderNodeTexNoise")
+        grain.inputs["Scale"].default_value = scale
+        grain.inputs["Detail"].default_value = 4
+        links.new(texcoord.outputs["Object"], grain.inputs["Vector"])
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "OVERLAY"
+        mix.inputs["Factor"].default_value = strength
+        links.new(result, mix.inputs["A"])
+        links.new(grain.outputs["Color"], mix.inputs["B"])
+        result = mix.outputs["Result"]
+    return result
+
+
 def floor_color_nodes(nodes, links, look):
     """Retourne la sortie couleur du sol : texture photo, ou motif généré selon la finition."""
     texcoord = nodes.new("ShaderNodeTexCoord")
@@ -112,14 +209,17 @@ def floor_color_nodes(nodes, links, look):
         mapping = nodes.new("ShaderNodeMapping")
         tile = float(look.get("tileMeters", 3))
         # Le plan du sol a des UV 0–1 : on répète la photo tous les `tile` mètres.
-        mapping.inputs["Scale"].default_value = (ROOM_W / tile, ROOM_D / tile, 1)
         image = nodes.new("ShaderNodeTexImage")
-        image.image = bpy.data.images.load(str(TEXTURES / f"{look['texture']}.jpg"))
+        image.image = bpy.data.images.load(sharpened_texture(TEXTURES / f"{look['texture']}.jpg"))
+        width, height = image.image.size
+        # Respecte les proportions de la photo : `tile` mètres en largeur, au prorata en profondeur.
+        tile_depth = tile * height / width
+        mapping.inputs["Scale"].default_value = (ROOM_W / tile, ROOM_D / tile_depth, 1)
         image.extension = "MIRROR"  # répétition en miroir : pas de raccord visible
         image.interpolation = "Cubic"
         links.new(texcoord.outputs["UV"], mapping.inputs["Vector"])
         links.new(mapping.outputs["Vector"], image.inputs["Vector"])
-        return image.outputs["Color"]
+        return with_fine_detail(nodes, links, texcoord, image.outputs["Color"])
 
     base, accent = hex_color(look["base"]), hex_color(look["accent"])
     finish = look.get("finish", "marbre")
@@ -200,7 +300,7 @@ def build_room(look):
     frame = simple_material("Cadre", (0.015, 0.015, 0.016, 1), roughness=0.35, metallic=0.6)
     skirting = simple_material("Plinthe", (0.75, 0.74, 0.72, 1), roughness=0.3)
     sky = emission_material("Ciel", (0.85, 0.9, 1.0, 1), 3.0)
-    garden = emission_material("Exterieur", (0.62, 0.7, 0.66, 1), 1.6)
+    garden = exterior_material()
     spot = emission_material("Spot", (1.0, 0.93, 0.82, 1), 60.0)
 
     floor = plane("Sol", (ROOM_W, ROOM_D), (0, 0, 0), (0, 0, 0), resin_material(look))
@@ -225,7 +325,7 @@ def build_room(look):
     box("Traverse_haut", (bay_w, 0.08, 0.06), (0, half_d + 0.02, bay_h - 0.03), frame)
     box("Traverse_bas", (bay_w, 0.08, 0.04), (0, half_d + 0.02, 0.02), frame)
     plane("Verre", (bay_w, bay_h), (0, half_d + 0.04, bay_h / 2), (math.pi / 2, 0, 0), glass_material())
-    plane("Dehors", (bay_w + 2, bay_h + 1.5), (0, half_d + 1.2, bay_h / 2), (math.pi / 2, 0, 0), garden)
+    plane("Dehors", (bay_w + 6, bay_h + 3), (0, half_d + 2.5, bay_h / 2 + 0.3), (math.pi / 2, 0, 0), garden)
 
     # Plafond percé d'un puits de lumière de 1,6 m × 2,4 m.
     sk_w, sk_d, sk_y = 1.6, 2.4, -0.4
@@ -316,6 +416,7 @@ def main():
     look = json.loads(args.look)
     scene = reset_scene()
     build_room(look)
+    add_furniture(args.scene)
     add_camera(scene)
     configure_render(scene, args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
