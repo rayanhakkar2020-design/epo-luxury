@@ -37,6 +37,7 @@ def parse_args():
     parser.add_argument("--samples", type=int, default=96)
     parser.add_argument("--res", type=int, nargs=2, default=[1080, 1350])
     parser.add_argument("--percent", type=int, default=100)
+    parser.add_argument("--view", choices=("piece", "detail"), default="piece", help="vue d'ensemble ou gros plan rasant")
     parser.add_argument("--scene", default="vide", help="mobilier : salon, chambre, cuisine… (furniture.py)")
     return parser.parse_args(argv)
 
@@ -163,7 +164,7 @@ def glass_material():
     return mat
 
 
-def sharpened_texture(path):
+def sharpened_texture(path, soften=0.8):
     """Copie de la photo agrandie ×2 et renforcée (netteté des veines au premier plan).
 
     Utilise Pillow s'il est installé ; sinon, la photo d'origine.
@@ -172,11 +173,15 @@ def sharpened_texture(path):
         from PIL import Image, ImageFilter
     except ImportError:
         return str(path)
-    out = Path(tempfile.gettempdir()) / f"epo-hd-{path.stem}.png"
+    out = Path(tempfile.gettempdir()) / f"epo-hd2-{path.stem}-{soften}.png"
     if not out.exists():
         with Image.open(path) as photo:
-            big = photo.convert("RGB").resize((photo.width * 2, photo.height * 2), Image.LANCZOS)
-            big.filter(ImageFilter.UnsharpMask(radius=2.4, percent=110, threshold=2)).save(out)
+            # 1. Lisse le damier de compression JPEG (sinon le sol paraît froissé de près).
+            clean = photo.convert("RGB").filter(ImageFilter.MedianFilter(3))
+            clean = clean.filter(ImageFilter.GaussianBlur(soften))
+            big = clean.resize((photo.width * 2, photo.height * 2), Image.LANCZOS)
+            # 2. N'affine que les vrais contours (veines) : seuil élevé, le bruit reste lisse.
+            big.filter(ImageFilter.UnsharpMask(radius=3, percent=120, threshold=8)).save(out)
     return str(out)
 
 
@@ -187,7 +192,7 @@ def with_fine_detail(nodes, links, texcoord, color):
     Ce détail procédural, très discret, redonne de la matière au premier plan.
     """
     result = color
-    for scale, strength in ((45.0, 0.16), (320.0, 0.09)):
+    for scale, strength in ((45.0, 0.1), (320.0, 0.06)):
         grain = nodes.new("ShaderNodeTexNoise")
         grain.inputs["Scale"].default_value = scale
         grain.inputs["Detail"].default_value = 4
@@ -210,7 +215,9 @@ def floor_color_nodes(nodes, links, look):
         tile = float(look.get("tileMeters", 3))
         # Le plan du sol a des UV 0–1 : on répète la photo tous les `tile` mètres.
         image = nodes.new("ShaderNodeTexImage")
-        image.image = bpy.data.images.load(sharpened_texture(TEXTURES / f"{look['texture']}.jpg"))
+        # `textureSoften` (styles.js) : lissage plus fort pour une photo très compressée.
+        soften = float(look.get("textureSoften", 0.8))
+        image.image = bpy.data.images.load(sharpened_texture(TEXTURES / f"{look['texture']}.jpg", soften))
         width, height = image.image.size
         # Respecte les proportions de la photo : `tile` mètres en largeur, au prorata en profondeur.
         tile_depth = tile * height / width
@@ -288,7 +295,9 @@ def resin_material(look):
     wave.inputs["Scale"].default_value = 1.6
     wave.inputs["Detail"].default_value = 2
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.025
+    # Amplitude réelle d'une peau d'orange de résine : quelques dixièmes de millimètre.
+    bump.inputs["Strength"].default_value = 1.0
+    bump.inputs["Distance"].default_value = 0.0004
     links.new(nodes.new("ShaderNodeTexCoord").outputs["Object"], wave.inputs["Vector"])
     links.new(wave.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Coat Normal"])
@@ -375,15 +384,25 @@ def build_room(look):
     bay_light.data.energy = 260
 
 
-def add_camera(scene):
-    # Vue « photo de chantier » : debout près de l'entrée, téléphone en grand-angle.
+def add_camera(scene, view="piece"):
     cam_data = bpy.data.cameras.new("Camera")
-    cam_data.lens = 17
     cam_data.sensor_width = 36
     cam = bpy.data.objects.new("Camera", cam_data)
     scene.collection.objects.link(cam)
-    cam.location = (-1.2, -ROOM_D / 2 + 0.35, 1.55)
-    target = Vector((0.5, 1.4, -0.15))
+    if view == "detail":
+        # Gros plan rasant : accroupi, objectif 35 mm, faible profondeur de champ.
+        # La baie se reflète dans la résine : on voit la profondeur et le motif de près.
+        cam_data.lens = 35
+        cam.location = (0.4, -1.6, 0.55)
+        target = Vector((0.0, 0.15, 0.0))
+        cam_data.dof.use_dof = True
+        cam_data.dof.focus_distance = 1.3
+        cam_data.dof.aperture_fstop = 2.8
+    else:
+        # Vue « photo de chantier » : debout près de l'entrée, téléphone en grand-angle.
+        cam_data.lens = 17
+        cam.location = (-1.2, -ROOM_D / 2 + 0.35, 1.55)
+        target = Vector((0.5, 1.4, -0.15))
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
 
@@ -417,7 +436,7 @@ def main():
     scene = reset_scene()
     build_room(look)
     add_furniture(args.scene)
-    add_camera(scene)
+    add_camera(scene, args.view)
     configure_render(scene, args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(write_still=True)

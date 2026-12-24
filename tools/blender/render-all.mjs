@@ -28,18 +28,34 @@ const samples = process.env.SAMPLES || '64';
 const wanted = process.argv.slice(2);
 const styles = wanted.length ? STYLES.filter((style) => wanted.includes(style.id)) : STYLES;
 
+// Deux vues par rendu : la pièce entière et un gros plan rasant du sol.
+const VIEWS = [
+  ['piece', ''],
+  ['detail', '-detail'],
+];
+
 for (const style of styles) {
-  const started = Date.now();
-  const out = `${root}assets/img/rendus-3d/${style.id}.jpg`;
-  const result = spawnSync(
-    python,
-    [`${root}tools/blender/render_floor.py`, '--look', JSON.stringify(style.look), '--out', out, '--samples', samples, '--res', '864', '1080', '--scene', sceneFor(style)],
-    { encoding: 'utf8' },
-  );
-  if (result.status !== 0) {
-    console.error(`Échec du rendu ${style.id} :\n${result.stderr.slice(-2000)}`);
-    process.exitCode = 1;
-    continue;
+  for (const [view, suffix] of VIEWS) {
+    const started = Date.now();
+    const out = `${root}assets/img/rendus-3d/${style.id}${suffix}.jpg`;
+    const result = spawnSync(
+      python,
+      [
+        `${root}tools/blender/render_floor.py`,
+        '--look', JSON.stringify(style.look),
+        '--out', out,
+        '--samples', samples,
+        '--res', '864', '1080',
+        '--scene', sceneFor(style),
+        '--view', view,
+      ],
+      { encoding: 'utf8' },
+    );
+    if (result.status !== 0) {
+      console.error(`Échec du rendu ${style.id} (${view}) :\n${result.stderr.slice(-2000)}`);
+      process.exitCode = 1;
+      continue;
+    }
+    console.log(`${style.id} ${view} : ${Math.round((Date.now() - started) / 1000)} s`);
   }
-  console.log(`${style.id} : ${Math.round((Date.now() - started) / 1000)} s`);
 }

@@ -19,9 +19,16 @@ mkdirSync(`${outDir}/img`, { recursive: true });
 const cards = STYLES.filter((style) => existsSync(`${beforeDir}/${style.id}.jpg`)).map((style) => {
   copyFileSync(`${beforeDir}/${style.id}.jpg`, `${outDir}/img/${style.id}-avant.jpg`);
   copyFileSync(`${root}assets/img/rendus-3d/${style.id}.jpg`, `${outDir}/img/${style.id}-apres.jpg`);
-  return `<section><h2>${escape(style.name)}</h2><div class="pair">
+  const detail = `${root}assets/img/rendus-3d/${style.id}-detail.jpg`;
+  const hasDetail = existsSync(detail);
+  if (hasDetail) copyFileSync(detail, `${outDir}/img/${style.id}-detail.jpg`);
+  const detailFigure = hasDetail
+    ? `<figure><img src="img/${style.id}-detail.jpg" alt="${escape(style.name)}, gros plan" loading="lazy" width="864" height="1080"><figcaption class="new">Gros plan</figcaption></figure>`
+    : '';
+  return `<section><h2>${escape(style.name)}</h2><div class="pair${hasDetail ? ' pair--3' : ''}">
 <figure><img src="img/${style.id}-avant.jpg" alt="${escape(style.name)}, avant" loading="lazy" width="864" height="1080"><figcaption>Avant</figcaption></figure>
 <figure><img src="img/${style.id}-apres.jpg" alt="${escape(style.name)}, après" loading="lazy" width="864" height="1080"><figcaption class="new">Après</figcaption></figure>
+${detailFigure}
 </div></section>`;
 });
 
@@ -40,6 +47,8 @@ header p{color:var(--mute);max-width:62ch;margin:6px 0}
 header strong{color:var(--gold)}
 h2{font:500 26px/1.1 'Cormorant Garamond',serif;margin:28px 0 10px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pair--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.pair--3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair--3 figure:last-child{grid-column:1/-1}}
 figure{margin:0;position:relative}
 img{width:100%;height:auto;display:block;border-radius:10px}
 figcaption{position:absolute;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#121110cc;font-size:13px;color:var(--mute)}
@@ -47,7 +56,7 @@ figcaption.new{color:var(--gold);border:1px solid var(--gold)}
 </style></head><body>
 <header><h1>Vérifier les rendus</h1>
 <p><strong>${escape(session)}</strong> — ${escape(change)}</p>
-<p>À gauche avant, à droite après. Si cela vous convient, fusionnez la demande sur GitHub pour mettre en ligne.</p></header>
+<p>De gauche à droite : avant, après, et le gros plan quand il existe. Si cela vous convient, fusionnez la demande sur GitHub pour mettre en ligne.</p></header>
 <main>${cards.join('\n')}</main>
 </body></html>
 `);

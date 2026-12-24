@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { FAMILIES, STYLES, findStyle, renderOf, styleToConfig } from '../assets/js/styles.js';
+import { FAMILIES, STYLES, findStyle, rendersOf, styleToConfig } from '../assets/js/styles.js';
 import { buildQuoteMailto, normalizeConfig, parseConfig, serializeConfig, summarize, updateConfig } from '../assets/js/config.js';
 import { FINISHES, findById } from '../assets/js/options.js';
 
@@ -31,8 +31,13 @@ test('toutes les photos et textures référencées existent', () => {
   }
 });
 
-test('chaque rendu a son image 3D photoréaliste (tools/blender/render-all.mjs)', () => {
-  for (const style of STYLES) assert.ok(existsSync(root + renderOf(style).src), renderOf(style).src);
+test('chaque rendu a sa vue 3D de la pièce et son gros plan (tools/blender/render-all.mjs)', () => {
+  for (const style of STYLES) {
+    const renders = rendersOf(style);
+    assert.equal(renders.length, 2);
+    for (const image of renders) assert.ok(existsSync(root + image.src), image.src);
+    assert.notEqual(renders[0].tag, renders[1].tag);
+  }
 });
 
 test('?style=... seul ouvre la 3D avec les réglages du rendu', () => {

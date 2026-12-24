@@ -27,7 +27,7 @@ export const STYLES = Object.freeze([
       photo('blanc-noir-salle-de-bain', 1126, 1400, 'Salle de bain, sol blanc veiné de noir'),
       photo('blanc-noir-escalier', 1206, 1108, 'Palier et escalier en résine blanche veinée de noir'),
     ],
-    look: { texture: 'blanc-noir', tileMeters: 4.5, metalness: 0, base: '#f2f1ee', accent: '#111111' },
+    look: { texture: 'blanc-noir', tileMeters: 4.5, metalness: 0, base: '#f2f1ee', accent: '#111111', textureSoften: 2 },
   },
   {
     id: 'blanc-veine',
@@ -154,14 +154,24 @@ export const STYLES = Object.freeze([
 // Rendu photoréaliste Blender (tools/blender/render-all.mjs), affiché après les photos.
 export const RENDER_SIZE = Object.freeze({ width: 864, height: 1080 });
 
-/** Image du rendu 3D photoréaliste d'un style. */
-export function renderOf(style) {
-  return Object.freeze({
-    src: `assets/img/rendus-3d/${style.id}.jpg`,
-    ...RENDER_SIZE,
-    alt: `Rendu 3D photoréaliste : ${style.name} dans une pièce lumineuse`,
-    isRender: true,
-  });
+/** Images du rendu 3D photoréaliste d'un style : la pièce entière, puis un gros plan rasant du sol. */
+export function rendersOf(style) {
+  return Object.freeze([
+    Object.freeze({
+      src: `assets/img/rendus-3d/${style.id}.jpg`,
+      ...RENDER_SIZE,
+      alt: `Rendu 3D photoréaliste : ${style.name} dans une pièce meublée et lumineuse`,
+      isRender: true,
+      tag: 'Rendu 3D · non contractuel',
+    }),
+    Object.freeze({
+      src: `assets/img/rendus-3d/${style.id}-detail.jpg`,
+      ...RENDER_SIZE,
+      alt: `Rendu 3D, gros plan : reflets et profondeur de la résine ${style.name}`,
+      isRender: true,
+      tag: 'Rendu 3D · gros plan',
+    }),
+  ]);
 }
 
 export function findStyle(id) {
