@@ -18,7 +18,9 @@ from pathlib import Path
 
 import bpy  # doit précéder addon_utils, fourni par Blender
 import addon_utils  # noqa: E402
-from mathutils import Vector
+from mathutils import Vector  # noqa: E402
+
+from furniture import add_furniture  # noqa: E402  (même dossier que ce script)
 
 ROOT = Path(__file__).resolve().parents[2]
 TEXTURES = ROOT / "assets" / "textures"
@@ -35,6 +37,7 @@ def parse_args():
     parser.add_argument("--samples", type=int, default=96)
     parser.add_argument("--res", type=int, nargs=2, default=[1080, 1350])
     parser.add_argument("--percent", type=int, default=100)
+    parser.add_argument("--scene", default="vide", help="mobilier : salon, chambre, cuisine… (furniture.py)")
     return parser.parse_args(argv)
 
 
@@ -413,6 +416,7 @@ def main():
     look = json.loads(args.look)
     scene = reset_scene()
     build_room(look)
+    add_furniture(args.scene)
     add_camera(scene)
     configure_render(scene, args)
     args.out.parent.mkdir(parents=True, exist_ok=True)

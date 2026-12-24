@@ -6,6 +6,22 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { STYLES } from '../../assets/js/styles.js';
 
+// Mobilier d'après la première pièce « Idéal pour » du rendu (voir furniture.py).
+const SCENES = [
+  [/coiffure/, 'coiffure'],
+  [/chambre/, 'chambre'],
+  [/cuisine/, 'cuisine'],
+  [/bureau/, 'bureau'],
+  [/entrée|couloir/, 'entree'],
+  [/garage|atelier|entrepôt/, 'garage'],
+  [/bar|boutique|commerce|restaurant/, 'boutique'],
+  [/salon|séjour|loft|studio/, 'salon'],
+];
+function sceneFor(style) {
+  const room = (style.idealFor[0] ?? '').toLowerCase();
+  return SCENES.find(([pattern]) => pattern.test(room))?.[1] ?? 'vide';
+}
+
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const python = process.env.BLENDER_PYTHON || 'python3';
 const samples = process.env.SAMPLES || '64';
@@ -17,7 +33,7 @@ for (const style of styles) {
   const out = `${root}assets/img/rendus-3d/${style.id}.jpg`;
   const result = spawnSync(
     python,
-    [`${root}tools/blender/render_floor.py`, '--look', JSON.stringify(style.look), '--out', out, '--samples', samples, '--res', '864', '1080'],
+    [`${root}tools/blender/render_floor.py`, '--look', JSON.stringify(style.look), '--out', out, '--samples', samples, '--res', '864', '1080', '--scene', sceneFor(style)],
     { encoding: 'utf8' },
   );
   if (result.status !== 0) {
