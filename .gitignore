@@ -1,3 +1,4 @@
 # État local de l'installeur ECC (chemins propres à la machine)
 .claude/ecc/
 .dream-loop/
+.apercu/

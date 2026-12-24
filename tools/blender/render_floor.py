@@ -12,6 +12,7 @@ Usage (Blender 5.2+ en module Python `bpy`, ou `blender -b -P`) :
 import argparse
 import json
 import math
+import tempfile
 import sys
 from pathlib import Path
 
@@ -159,6 +160,45 @@ def glass_material():
     return mat
 
 
+def sharpened_texture(path):
+    """Copie de la photo agrandie ×2 et renforcée (netteté des veines au premier plan).
+
+    Utilise Pillow s'il est installé ; sinon, la photo d'origine.
+    """
+    try:
+        from PIL import Image, ImageFilter
+    except ImportError:
+        return str(path)
+    out = Path(tempfile.gettempdir()) / f"epo-hd-{path.stem}.png"
+    if not out.exists():
+        with Image.open(path) as photo:
+            big = photo.convert("RGB").resize((photo.width * 2, photo.height * 2), Image.LANCZOS)
+            big.filter(ImageFilter.UnsharpMask(radius=2.4, percent=110, threshold=2)).save(out)
+    return str(out)
+
+
+def with_fine_detail(nodes, links, texcoord, color):
+    """Ajoute le grain fin d'une vraie résine (nuances de quelques cm et de quelques mm).
+
+    Les photos de chantier font ~4 mm par pixel : de près elles deviennent floues.
+    Ce détail procédural, très discret, redonne de la matière au premier plan.
+    """
+    result = color
+    for scale, strength in ((45.0, 0.16), (320.0, 0.09)):
+        grain = nodes.new("ShaderNodeTexNoise")
+        grain.inputs["Scale"].default_value = scale
+        grain.inputs["Detail"].default_value = 4
+        links.new(texcoord.outputs["Object"], grain.inputs["Vector"])
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "OVERLAY"
+        mix.inputs["Factor"].default_value = strength
+        links.new(result, mix.inputs["A"])
+        links.new(grain.outputs["Color"], mix.inputs["B"])
+        result = mix.outputs["Result"]
+    return result
+
+
 def floor_color_nodes(nodes, links, look):
     """Retourne la sortie couleur du sol : texture photo, ou motif généré selon la finition."""
     texcoord = nodes.new("ShaderNodeTexCoord")
@@ -166,14 +206,17 @@ def floor_color_nodes(nodes, links, look):
         mapping = nodes.new("ShaderNodeMapping")
         tile = float(look.get("tileMeters", 3))
         # Le plan du sol a des UV 0–1 : on répète la photo tous les `tile` mètres.
-        mapping.inputs["Scale"].default_value = (ROOM_W / tile, ROOM_D / tile, 1)
         image = nodes.new("ShaderNodeTexImage")
-        image.image = bpy.data.images.load(str(TEXTURES / f"{look['texture']}.jpg"))
+        image.image = bpy.data.images.load(sharpened_texture(TEXTURES / f"{look['texture']}.jpg"))
+        width, height = image.image.size
+        # Respecte les proportions de la photo : `tile` mètres en largeur, au prorata en profondeur.
+        tile_depth = tile * height / width
+        mapping.inputs["Scale"].default_value = (ROOM_W / tile, ROOM_D / tile_depth, 1)
         image.extension = "MIRROR"  # répétition en miroir : pas de raccord visible
         image.interpolation = "Cubic"
         links.new(texcoord.outputs["UV"], mapping.inputs["Vector"])
         links.new(mapping.outputs["Vector"], image.inputs["Vector"])
-        return image.outputs["Color"]
+        return with_fine_detail(nodes, links, texcoord, image.outputs["Color"])
 
     base, accent = hex_color(look["base"]), hex_color(look["accent"])
     finish = look.get("finish", "marbre")
