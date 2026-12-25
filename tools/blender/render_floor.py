@@ -333,8 +333,11 @@ def build_room(look):
         box(f"Montant_{i}", (0.06, 0.08, bay_h), (x, half_d + 0.02, bay_h / 2), frame)
     box("Traverse_haut", (bay_w, 0.08, 0.06), (0, half_d + 0.02, bay_h - 0.03), frame)
     box("Traverse_bas", (bay_w, 0.08, 0.04), (0, half_d + 0.02, 0.02), frame)
-    plane("Verre", (bay_w, bay_h), (0, half_d + 0.04, bay_h / 2), (math.pi / 2, 0, 0), glass_material())
-    plane("Dehors", (bay_w + 6, bay_h + 3), (0, half_d + 2.5, bay_h / 2 + 0.3), (math.pi / 2, 0, 0), garden)
+    glass = plane("Verre", (bay_w, bay_h), (0, half_d + 0.04, bay_h / 2), (math.pi / 2, 0, 0), glass_material())
+    outside = plane("Dehors", (bay_w + 6, bay_h + 3), (0, half_d + 2.5, bay_h / 2 + 0.3), (math.pi / 2, 0, 0), garden)
+    # Le soleil traverse la vitre et le décor extérieur : seuls murs et menuiseries font ombre.
+    glass.visible_shadow = False
+    outside.visible_shadow = False
 
     # Plafond percé d'un puits de lumière de 1,6 m × 2,4 m.
     sk_w, sk_d, sk_y = 1.6, 2.4, -0.4
@@ -349,7 +352,7 @@ def build_room(look):
     for sign in (-1, 1):
         box(f"Gaine_x{sign}", (0.05, sk_d, 0.6), (sign * sk_w / 2, sk_y, ROOM_H + 0.3), wall)
         box(f"Gaine_y{sign}", (sk_w, 0.05, 0.6), (0, sk_y + sign * sk_d / 2, ROOM_H + 0.3), wall)
-    plane("Ciel", (sk_w, sk_d), (0, sk_y, ROOM_H + 0.6), (math.pi, 0, 0), sky)
+    plane("Ciel", (sk_w, sk_d), (0, sk_y, ROOM_H + 0.6), (math.pi, 0, 0), sky).visible_shadow = False
 
     # Spots encastrés : ils se reflètent en points lumineux dans la résine.
     bpy.ops.mesh.primitive_cylinder_add(radius=0.055, depth=0.01, location=(0, 0, 0))
@@ -376,12 +379,30 @@ def build_room(look):
     skylight = bpy.context.active_object
     skylight.data.shape = "RECTANGLE"
     skylight.data.size, skylight.data.size_y = sk_w, sk_d
-    skylight.data.energy = 420
+    skylight.data.energy = 240  # ciel diffus : le soleil apporte le reste
     bpy.ops.object.light_add(type="AREA", location=(0, half_d + 0.6, bay_h / 2), rotation=(math.pi / 2, 0, 0))
     bay_light = bpy.context.active_object
     bay_light.data.shape = "RECTANGLE"
     bay_light.data.size, bay_light.data.size_y = bay_w, bay_h
-    bay_light.data.energy = 260
+    bay_light.data.energy = 110
+
+
+SUN_ELEVATION_DEG = 24  # soleil de fin d'après-midi : rayons longs sur le sol
+SUN_AZIMUTH_DEG = 24  # légèrement de biais, pour des taches obliques comme en vrai
+SUN_STRENGTH = 15.0
+
+
+def add_sun():
+    """Soleil derrière la baie : taches de lumière au sol, découpées par les menuiseries."""
+    bpy.ops.object.light_add(type="SUN")
+    sun = bpy.context.active_object
+    sun.name = "Soleil"
+    sun.data.energy = SUN_STRENGTH
+    sun.data.color = (1.0, 0.9, 0.76)
+    sun.data.angle = math.radians(0.8)  # ombres nettes mais pas coupantes
+    # Une lampe soleil éclaire vers −Z : on la bascule vers la caméra (−Y) puis on la tourne.
+    sun.rotation_euler = (-math.radians(90 - SUN_ELEVATION_DEG), 0, math.radians(SUN_AZIMUTH_DEG))
+    return sun
 
 
 def add_camera(scene, view="piece"):
@@ -436,6 +457,7 @@ def main():
     scene = reset_scene()
     build_room(look)
     add_furniture(args.scene)
+    add_sun()
     add_camera(scene, args.view)
     configure_render(scene, args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
