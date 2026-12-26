@@ -152,7 +152,7 @@ export const STYLES = Object.freeze([
 ].map((style) => Object.freeze(style)));
 
 // Rendu photoréaliste Blender (tools/blender/render-all.mjs), affiché après les photos.
-export const RENDER_SIZE = Object.freeze({ width: 864, height: 1080 });
+export const RENDER_SIZE = Object.freeze({ width: 1080, height: 1350 });
 
 /** Images du rendu 3D photoréaliste d'un style : la pièce entière, puis un gros plan rasant du sol. */
 export function rendersOf(style) {

@@ -2,7 +2,7 @@
 // Photos : cache d'abord (elles ne changent pas). Le reste : réseau d'abord, cache en secours,
 // pour que les mises à jour du site arrivent tout de suite.
 
-const VERSION = 'epo-v7';
+const VERSION = 'epo-v8';
 const SHELL = [
   './',
   'index.html',

@@ -45,7 +45,7 @@ for (const style of styles) {
         '--look', JSON.stringify(style.look),
         '--out', out,
         '--samples', samples,
-        '--res', '864', '1080',
+        '--res', '1080', '1350',
         '--scene', sceneFor(style),
         '--view', view,
       ],

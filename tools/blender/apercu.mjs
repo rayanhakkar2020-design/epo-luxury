@@ -23,11 +23,11 @@ const cards = STYLES.filter((style) => existsSync(`${beforeDir}/${style.id}.jpg`
   const hasDetail = existsSync(detail);
   if (hasDetail) copyFileSync(detail, `${outDir}/img/${style.id}-detail.jpg`);
   const detailFigure = hasDetail
-    ? `<figure><img src="img/${style.id}-detail.jpg" alt="${escape(style.name)}, gros plan" loading="lazy" width="864" height="1080"><figcaption class="new">Gros plan</figcaption></figure>`
+    ? `<figure><img src="img/${style.id}-detail.jpg" alt="${escape(style.name)}, gros plan" loading="lazy" width="1080" height="1350"><figcaption class="new">Gros plan</figcaption></figure>`
     : '';
   return `<section><h2>${escape(style.name)}</h2><div class="pair${hasDetail ? ' pair--3' : ''}">
-<figure><img src="img/${style.id}-avant.jpg" alt="${escape(style.name)}, avant" loading="lazy" width="864" height="1080"><figcaption>Avant</figcaption></figure>
-<figure><img src="img/${style.id}-apres.jpg" alt="${escape(style.name)}, après" loading="lazy" width="864" height="1080"><figcaption class="new">Après</figcaption></figure>
+<figure><img src="img/${style.id}-avant.jpg" alt="${escape(style.name)}, avant" loading="lazy" width="1080" height="1350"><figcaption>Avant</figcaption></figure>
+<figure><img src="img/${style.id}-apres.jpg" alt="${escape(style.name)}, après" loading="lazy" width="1080" height="1350"><figcaption class="new">Après</figcaption></figure>
 ${detailFigure}
 </div></section>`;
 });

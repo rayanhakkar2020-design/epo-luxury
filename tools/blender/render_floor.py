@@ -88,6 +88,69 @@ def simple_material(name, color, roughness=0.5, metallic=0.0):
     return mat
 
 
+def paint_material(name, color):
+    """Peinture mate au rouleau : nuances à peine visibles et grain fin (peau d'orange)."""
+    mat = bpy.data.materials.new(name)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.88
+    coords = nodes.new("ShaderNodeTexCoord")
+    shade = nodes.new("ShaderNodeTexNoise")
+    shade.inputs["Scale"].default_value = 2.5
+    links.new(coords.outputs["Object"], shade.inputs["Vector"])
+    tint = nodes.new("ShaderNodeValToRGB")
+    tint.color_ramp.elements[0].color = tuple(c * 0.97 for c in color[:3]) + (1,)
+    tint.color_ramp.elements[1].color = tuple(min(1.0, c * 1.02) for c in color[:3]) + (1,)
+    links.new(shade.outputs["Fac"], tint.inputs["Fac"])
+    links.new(tint.outputs["Color"], bsdf.inputs["Base Color"])
+    grain = nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 260
+    links.new(coords.outputs["Object"], grain.inputs["Vector"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 0.0003
+    links.new(grain.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def add_wall_details(half_w, half_d, bay_w):
+    """Joint creux sous le plafond, interrupteurs et prises : les détails d'un vrai chantier."""
+    gap = simple_material("Joint_creux", (0.02, 0.02, 0.02, 1), roughness=0.9)
+    plate = simple_material("Appareillage", (0.86, 0.86, 0.84, 1), roughness=0.35)
+    hole = simple_material("Trou_prise", (0.03, 0.03, 0.03, 1), roughness=0.6)
+    gap_h, z_gap = 0.015, ROOM_H - 0.0075
+    side = (ROOM_W - bay_w) / 2
+    for name, size, loc in (
+        ("Joint_g", (0.004, ROOM_D, gap_h), (-half_w + 0.002, 0, z_gap)),
+        ("Joint_d", (0.004, ROOM_D, gap_h), (half_w - 0.002, 0, z_gap)),
+        ("Joint_fg", (side, 0.004, gap_h), (-half_w + side / 2, half_d - 0.002, z_gap)),
+        ("Joint_fd", (side, 0.004, gap_h), (half_w - side / 2, half_d - 0.002, z_gap)),
+        ("Joint_fl", (bay_w, 0.004, gap_h), (0, half_d - 0.002, z_gap)),
+    ):
+        box(name, size, loc, gap)
+    # Plaques de 8 cm, là où la caméra les voit : mur de droite et mur du fond à gauche de la baie.
+    # (nom, position, normale vers la pièce, prise ?)
+    fittings = (
+        ("Prise_d", (half_w, -0.3, 0.3), (-1, 0), True),
+        ("Interrupteur_d", (half_w, -1.4, 1.1), (-1, 0), False),
+        ("Interrupteur_fond", (-half_w + 0.45, half_d, 1.1), (0, -1), False),
+        ("Prise_fond", (-half_w + 0.45, half_d, 0.3), (0, -1), True),
+    )
+    for name, (x, y, z), (nx, ny), is_socket in fittings:
+        thin = lambda depth: (depth, 0.082, 0.082) if nx else (0.082, depth, 0.082)
+        x, y = x + nx * 0.006, y + ny * 0.006
+        box(name, thin(0.012), (x, y, z), plate)
+        if is_socket:
+            for d in (-0.0095, 0.0095):
+                px, py = (x + nx * 0.006, y + d) if nx else (x + d, y + ny * 0.006)
+                rot = (0, math.pi / 2, 0) if nx else (math.pi / 2, 0, 0)
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.0024, depth=0.004, location=(px, py, z), rotation=rot, vertices=12)
+                bpy.context.active_object.data.materials.append(hole)
+        else:
+            key = (0.006, 0.05, 0.05) if nx else (0.05, 0.006, 0.05)
+            box(f"{name}_touche", key, (x + nx * 0.008, y + ny * 0.008, z), plate)
+
+
 def emission_material(name, color, strength):
     mat = bpy.data.materials.new(name)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -241,8 +304,8 @@ def floor_color_nodes(nodes, links, look):
         gray = nodes.new("ShaderNodeRGBToBW")
         links.new(voronoi.outputs["Color"], gray.inputs["Color"])
         ramp.color_ramp.interpolation = "CONSTANT"
-        ramp.color_ramp.elements[1].position = 0.75
-        mid = ramp.color_ramp.elements.new(0.63)
+        ramp.color_ramp.elements[1].position = 0.84
+        mid = ramp.color_ramp.elements.new(0.7)
         mid.color = tuple(0.5 * (b + a) for b, a in zip(base[:3], accent[:3])) + (1.0,)
         ramp.color_ramp.elements[0].color = base
         links.new(gray.outputs["Val"], ramp.inputs["Fac"])
@@ -305,7 +368,8 @@ def resin_material(look):
 
 
 def build_room(look):
-    wall = simple_material("Mur", (0.82, 0.81, 0.79, 1), roughness=0.85)
+    wall = paint_material("Mur", (0.82, 0.81, 0.79, 1))
+    ceiling = paint_material("Plafond", (0.86, 0.86, 0.85, 1))
     frame = simple_material("Cadre", (0.015, 0.015, 0.016, 1), roughness=0.35, metallic=0.6)
     skirting = simple_material("Plinthe", (0.75, 0.74, 0.72, 1), roughness=0.3)
     sky = emission_material("Ciel", (0.85, 0.9, 1.0, 1), 3.0)
@@ -341,7 +405,7 @@ def build_room(look):
 
     # Plafond percé d'un puits de lumière de 1,6 m × 2,4 m.
     sk_w, sk_d, sk_y = 1.6, 2.4, -0.4
-    ceil = lambda name, w, d, x, y: box(name, (w, d, 0.1), (x, y, ROOM_H + 0.05), wall)
+    ceil = lambda name, w, d, x, y: box(name, (w, d, 0.1), (x, y, ROOM_H + 0.05), ceiling)
     ceil("Plafond_gauche", (ROOM_W - sk_w) / 2, ROOM_D, -(ROOM_W + sk_w) / 4, 0)
     ceil("Plafond_droit", (ROOM_W - sk_w) / 2, ROOM_D, (ROOM_W + sk_w) / 4, 0)
     front_d = sk_y - sk_d / 2 + half_d
@@ -373,6 +437,7 @@ def build_room(look):
         ("Plinthe_fd", (side, 0.012, 0.08), (half_w - side / 2, half_d - 0.006, 0.04)),
     ):
         box(name, size, loc, skirting)
+    add_wall_details(half_w, half_d, bay_w)
 
     # Lumière du jour : grande source douce dans le puits et devant la baie.
     bpy.ops.object.light_add(type="AREA", location=(0, sk_y, ROOM_H + 0.5))
@@ -441,7 +506,7 @@ def configure_render(scene, args):
     scene.render.resolution_x, scene.render.resolution_y = args.res
     scene.render.resolution_percentage = args.percent
     scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.look = "AgX - Punchy"  # couleurs plus fidèles aux photos de chantier (séance 7)
     scene.view_settings.exposure = -0.9
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 84

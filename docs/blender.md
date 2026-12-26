@@ -16,12 +16,12 @@ Les outils de la vidéo « 5 outils pour faire de la 3D avec Claude », et ce qu
 Chaque rendu du catalogue (`assets/js/styles.js`) a une image `assets/img/rendus-3d/<id>.jpg`, affichée dans l'application après les photos du chantier.
 
 ```sh
-python3 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.1
+python3 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.1 pillow
 BLENDER_PYTHON=.venv-blender/bin/python node tools/blender/render-all.mjs            # les 12 rendus
 BLENDER_PYTHON=.venv-blender/bin/python node tools/blender/render-all.mjs rose noir-or # seulement ceux-là
 ```
 
-Environ 2 minutes par image sur un processeur 4 cœurs. Réglages de la pièce (dimensions, lumière, caméra) : `tools/blender/render_floor.py`.
+Deux images par rendu (la pièce, puis un gros plan `-detail`), en 1080 × 1350 : environ 3 minutes par image sur un processeur 4 cœurs, soit un peu plus d'une heure pour les 24. Réglages de la pièce (dimensions, lumière, caméra) : `tools/blender/render_floor.py`.
 
 ## Brancher Blender MCP sur votre ordinateur
 
