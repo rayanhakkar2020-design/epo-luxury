@@ -3,7 +3,7 @@
 
 import { el } from './dom.js';
 import { STEPS } from './options.js';
-import { FAMILIES, STYLES, renderOf } from './styles.js';
+import { FAMILIES, STYLES, rendersOf } from './styles.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const familyLabel = (id) => FAMILIES.find((family) => family.id === id)?.label ?? '';
@@ -24,14 +24,14 @@ function picture(photo, eager) {
 
 /** Carrousel horizontal de photos avec points de pagination. */
 function carousel(style, eager) {
-  const images = [...style.photos, renderOf(style)];
+  const images = [...style.photos, ...rendersOf(style)];
   const track = el(
     'div',
     { class: 'carousel__track', tabindex: '0', 'aria-label': `Photos de chantier : ${style.name}` },
     images.map((photo, index) =>
       el('figure', { class: `carousel__slide${photo.isRender ? ' carousel__slide--render' : ''}`, 'aria-label': `Image ${index + 1} sur ${images.length}` }, [
         picture(photo, eager && index === 0),
-        photo.isRender ? el('figcaption', { class: 'render-tag', text: 'Rendu 3D · non contractuel' }) : '',
+        photo.isRender ? el('figcaption', { class: 'render-tag', text: photo.tag }) : '',
       ]),
     ),
   );
@@ -50,7 +50,7 @@ function carousel(style, eager) {
   update();
   root.append(
     el('div', { class: 'carousel__dots' }, dots),
-    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + rendu 3D · glissez ←` }),
+    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + 2 rendus 3D · glissez ←` }),
   );
   return root;
 }
