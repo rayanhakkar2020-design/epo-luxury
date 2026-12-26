@@ -212,9 +212,66 @@ def exterior_material():
     emit = nodes.new("ShaderNodeEmission")
     emit.inputs["Strength"].default_value = 1.5
     links.new(ramp.outputs["Color"], emit.inputs["Color"])
+    glow = add_sun_disk(nodes, links)
+    total = nodes.new("ShaderNodeAddShader")
+    links.new(emit.outputs["Emission"], total.inputs[0])
+    links.new(glow.outputs["Emission"], total.inputs[1])
     out = nodes.new("ShaderNodeOutputMaterial")
-    links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    links.new(total.outputs["Shader"], out.inputs["Surface"])
     return mat
+
+
+SUN_DISK_DEG = 0.6  # rayon apparent du disque (un peu plus que le vrai soleil, pour l'éclat)
+SUN_HALO_DEG = 4.0  # halo autour du disque
+SUN_DISK_STRENGTH = 300.0
+SUN_HALO_STRENGTH = 4.0
+
+
+def sun_direction():
+    """Vecteur unitaire du sol vers le soleil, cohérent avec la lampe de add_sun()."""
+    el, az = math.radians(SUN_ELEVATION_DEG), math.radians(SUN_AZIMUTH_DEG)
+    return (-math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))
+
+
+def add_sun_disk(nodes, links):
+    """Le disque du soleil peint dans le ciel, à l'infini : seuls les rayons qui visent le soleil le voient.
+
+    La caméra ne le voit pas en direct (le linteau le cache) mais la résine le reflète :
+    c'est l'éclat qui manquait aux sols foncés.
+    """
+    geometry = nodes.new("ShaderNodeNewGeometry")
+    facing = nodes.new("ShaderNodeVectorMath")
+    facing.operation = "DOT_PRODUCT"
+    links.new(geometry.outputs["Incoming"], facing.inputs[0])
+    # « Incoming » pointe vers l'origine du rayon : on compare donc avec la direction opposée au soleil.
+    facing.inputs[1].default_value = tuple(-c for c in sun_direction())
+
+    def falloff(radius_deg, power):
+        ramp = nodes.new("ShaderNodeMapRange")
+        ramp.inputs["From Min"].default_value = math.cos(math.radians(radius_deg))
+        ramp.inputs["From Max"].default_value = 1.0
+        links.new(facing.outputs["Value"], ramp.inputs["Value"])
+        shaped = nodes.new("ShaderNodeMath")
+        shaped.operation = "POWER"
+        shaped.inputs[1].default_value = power
+        links.new(ramp.outputs["Result"], shaped.inputs[0])
+        return shaped
+
+    core = falloff(SUN_DISK_DEG, 0.3)
+    halo = falloff(SUN_HALO_DEG, 6.0)
+    mix = nodes.new("ShaderNodeMath")
+    mix.operation = "MULTIPLY_ADD"  # cœur × force du disque + halo
+    mix.inputs[1].default_value = SUN_DISK_STRENGTH
+    links.new(core.outputs["Value"], mix.inputs[0])
+    halo_strength = nodes.new("ShaderNodeMath")
+    halo_strength.operation = "MULTIPLY"
+    halo_strength.inputs[1].default_value = SUN_HALO_STRENGTH
+    links.new(halo.outputs["Value"], halo_strength.inputs[0])
+    links.new(halo_strength.outputs["Value"], mix.inputs[2])
+    glow = nodes.new("ShaderNodeEmission")
+    glow.inputs["Color"].default_value = (1.0, 0.9, 0.76, 1)
+    links.new(mix.outputs["Value"], glow.inputs["Strength"])
+    return glow
 
 
 def glass_material():
@@ -453,7 +510,7 @@ def build_room(look):
 
 
 SUN_ELEVATION_DEG = 24  # soleil de fin d'après-midi : rayons longs sur le sol
-SUN_AZIMUTH_DEG = 24  # légèrement de biais, pour des taches obliques comme en vrai
+SUN_AZIMUTH_DEG = -4  # presque face à la baie : son reflet passe par la vitre et brille sur la résine
 SUN_STRENGTH = 15.0
 
 

@@ -22,7 +22,7 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 
 ### Prochaines améliorations (proposées après la séance 8)
 
-- [ ] **Éclat de soleil sur les sols noirs** : un reflet de soleil visible dans la vue d'ensemble des sols foncés (noir & or, noir & vert, cuivre).
+- [x] **Éclat de soleil sur les sols noirs** : un reflet de soleil visible dans la vue d'ensemble des sols foncés (noir & or, noir & vert, cuivre).
 - [ ] **Jardin en relief** : feuillage avec volume et profondeur, pour le gros plan où la baie se voit en grand.
 - [ ] **Mobilier plus détaillé** : coussins, plaids, objets de déco, pour que les pièces paraissent habitées.
 
@@ -35,3 +35,4 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - 2026-12-24 (séance 4) : gros plan rasant de chaque sol (objectif 35 mm à 55 cm du sol, faible profondeur de champ), ajouté au carrousel après la vue de la pièce (« Rendu 3D · gros plan ») ; deux défauts révélés par le gros plan et corrigés : relief de surface ramené à 0,4 mm (il était d'un mètre, la résine paraissait froissée) et damier de compression des photos lissé avant l'affinage (option textureSoften pour le blanc & noir, photo la plus compressée). À revoir : jardin encore plat quand on le voit en grand dans le gros plan.
 - 2026-12-25 (séance 5) : soleil de fin d'après-midi (24° au-dessus de l'horizon, de biais) qui entre par la baie et le puits : rayons découpés par les menuiseries, ombres portées des meubles ; vitre, décor extérieur et ciel du puits laissent passer ses rayons ; lumière d'ambiance baissée pour que le soleil ressorte. À revoir : sur les sols noirs le soleil se voit peu (physiquement normal, un sol noir absorbe) ; essayer un éclat de soleil dans le reflet.
 - 2026-12-26 (séances 6 à 8, demandées d'une traite) : murs et plafond en peinture mate au grain de rouleau, joint creux sous le plafond, interrupteurs et prises ; couleurs comparées aux photos de chantier (sols colorés plus saturés grâce au rendu « AgX Punchy », paillettes moins claires, plus proches du garage photographié) ; résolution portée à 1080 × 1350 (56 % de pixels en plus), contrôlée par un test. Toutes les cases initiales sont cochées ; 3 nouvelles améliorations proposées ci-dessus.
+- 2026-12-26 (séance 9) : éclat du soleil dans la résine. Le soleil (−4°, presque face à la baie) a maintenant son disque peint dans le ciel extérieur, dans la direction exacte de la lampe : la résine le reflète à travers la baie, ce qui donne enfin un éclat aux sols foncés (noir & or, noir & vert, cuivre) ; les rayons au sol sont plus droits. À revoir : le halo voile un peu les sols très clairs.
