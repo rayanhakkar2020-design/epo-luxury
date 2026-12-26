@@ -14,11 +14,17 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - [x] **Extérieur derrière la baie** : remplacer l'aplat lumineux par un ciel en dégradé et une silhouette de jardin floue, pour des reflets plus crédibles dans la résine.
 - [x] **Netteté du premier plan** : ajouter une micro-variation procédurale (nuances, fines veines) par-dessus la texture photo, pour masquer le flou des textures 1024 px près de la caméra.
 - [x] **Pièce adaptée à chaque rendu** : mobilier simple selon « Idéal pour » (canapé pour un séjour, fauteuils de coiffure pour l'émeraude, voiture pour les paillettes), pour donner l'échelle.
-- [ ] **Deuxième point de vue** : un gros plan rasant du sol par rendu (reflets, profondeur de la résine), ajouté au carrousel.
-- [ ] **Lumière du jour** : rayons de soleil par la baie et le puits (lumière solaire orientée), ombres portées au sol.
-- [ ] **Murs et plafond** : légère texture de peinture, joint creux au plafond, interrupteurs et prise, comme sur les chantiers.
-- [ ] **Couleur fidèle** : comparer la teinte moyenne du sol rendu à celle de la photo de chantier, corriger l'exposition ou la balance par rendu.
-- [ ] **Résolution** : rendu 1080 × 1350 et compression WebP/JPEG optimisée, si le temps de rendu reste raisonnable.
+- [x] **Deuxième point de vue** : un gros plan rasant du sol par rendu (reflets, profondeur de la résine), ajouté au carrousel.
+- [x] **Lumière du jour** : rayons de soleil par la baie et le puits (lumière solaire orientée), ombres portées au sol.
+- [x] **Murs et plafond** : légère texture de peinture, joint creux au plafond, interrupteurs et prise, comme sur les chantiers.
+- [x] **Couleur fidèle** : comparer la teinte moyenne du sol rendu à celle de la photo de chantier, corriger l'exposition ou la balance par rendu.
+- [x] **Résolution** : rendu 1080 × 1350 et compression WebP/JPEG optimisée, si le temps de rendu reste raisonnable.
+
+### Prochaines améliorations (proposées après la séance 8)
+
+- [x] **Éclat de soleil sur les sols noirs** : un reflet de soleil visible dans la vue d'ensemble des sols foncés (noir & or, noir & vert, cuivre).
+- [ ] **Jardin en relief** : feuillage avec volume et profondeur, pour le gros plan où la baie se voit en grand.
+- [ ] **Mobilier plus détaillé** : coussins, plaids, objets de déco, pour que les pièces paraissent habitées.
 
 ## Journal
 
@@ -26,3 +32,7 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - 2026-12-23 (séance 1) : extérieur réaliste derrière la baie (ligne d'arbres irrégulière, horizon clair, ciel bleu), calé en hauteur réelle (mètres) ; il se reflète dans les sols foncés. À revoir : feuillage encore uni de près, ajouter du relief.
 - 2026-12-24 (séance 2) : sols à texture photo plus nets au premier plan (photo agrandie ×2 et affinée au rendu, grain fin de résine en surimpression) ; proportions des photos respectées (blanc veiné, rosé, gris argent ne sont plus étirés). À revoir : la tache noire au premier plan du blanc & noir reste un peu molle.
 - 2026-12-24 (séance 3) : mobilier par type de pièce (tools/blender/furniture.py), choisi d'après la première pièce « Idéal pour » : séjour, chambre, entrée, bureau, cuisine, salon de coiffure, garage, boutique. Meubles contre les murs, arêtes arrondies, lampadaire allumé. À revoir : mobilier encore simple (formes géométriques), meubles hauts de cuisine un peu isolés.
+- 2026-12-24 (séance 4) : gros plan rasant de chaque sol (objectif 35 mm à 55 cm du sol, faible profondeur de champ), ajouté au carrousel après la vue de la pièce (« Rendu 3D · gros plan ») ; deux défauts révélés par le gros plan et corrigés : relief de surface ramené à 0,4 mm (il était d'un mètre, la résine paraissait froissée) et damier de compression des photos lissé avant l'affinage (option textureSoften pour le blanc & noir, photo la plus compressée). À revoir : jardin encore plat quand on le voit en grand dans le gros plan.
+- 2026-12-25 (séance 5) : soleil de fin d'après-midi (24° au-dessus de l'horizon, de biais) qui entre par la baie et le puits : rayons découpés par les menuiseries, ombres portées des meubles ; vitre, décor extérieur et ciel du puits laissent passer ses rayons ; lumière d'ambiance baissée pour que le soleil ressorte. À revoir : sur les sols noirs le soleil se voit peu (physiquement normal, un sol noir absorbe) ; essayer un éclat de soleil dans le reflet.
+- 2026-12-26 (séances 6 à 8, demandées d'une traite) : murs et plafond en peinture mate au grain de rouleau, joint creux sous le plafond, interrupteurs et prises ; couleurs comparées aux photos de chantier (sols colorés plus saturés grâce au rendu « AgX Punchy », paillettes moins claires, plus proches du garage photographié) ; résolution portée à 1080 × 1350 (56 % de pixels en plus), contrôlée par un test. Toutes les cases initiales sont cochées ; 3 nouvelles améliorations proposées ci-dessus.
+- 2026-12-26 (séance 9) : éclat du soleil dans la résine. Le soleil (−4°, presque face à la baie) a maintenant son disque peint dans le ciel extérieur, dans la direction exacte de la lampe : la résine le reflète à travers la baie, ce qui donne enfin un éclat aux sols foncés (noir & or, noir & vert, cuivre) ; les rayons au sol sont plus droits. À revoir : le halo voile un peu les sols très clairs.

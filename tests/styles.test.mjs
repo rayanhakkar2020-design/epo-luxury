@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { FAMILIES, STYLES, findStyle, renderOf, styleToConfig } from '../assets/js/styles.js';
+import { FAMILIES, RENDER_SIZE, STYLES, findStyle, rendersOf, styleToConfig } from '../assets/js/styles.js';
 import { buildQuoteMailto, normalizeConfig, parseConfig, serializeConfig, summarize, updateConfig } from '../assets/js/config.js';
 import { FINISHES, findById } from '../assets/js/options.js';
 
@@ -31,8 +31,33 @@ test('toutes les photos et textures référencées existent', () => {
   }
 });
 
-test('chaque rendu a son image 3D photoréaliste (tools/blender/render-all.mjs)', () => {
-  for (const style of STYLES) assert.ok(existsSync(root + renderOf(style).src), renderOf(style).src);
+test('chaque rendu a sa vue 3D de la pièce et son gros plan (tools/blender/render-all.mjs)', () => {
+  for (const style of STYLES) {
+    const renders = rendersOf(style);
+    assert.equal(renders.length, 2);
+    for (const image of renders) assert.ok(existsSync(root + image.src), image.src);
+    assert.notEqual(renders[0].tag, renders[1].tag);
+  }
+});
+
+/** Largeur et hauteur d'un JPEG, lues dans son en-tête SOF. */
+function jpegSize(path) {
+  const data = readFileSync(path);
+  for (let i = 2; i < data.length - 9; ) {
+    const marker = data[i + 1];
+    const length = data.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return { width: data.readUInt16BE(i + 7), height: data.readUInt16BE(i + 5) };
+    i += 2 + length;
+  }
+  throw new Error(`En-tête JPEG introuvable : ${path}`);
+}
+
+test('les rendus 3D ont la taille annoncée (pas de déformation dans le carrousel)', () => {
+  for (const style of STYLES) {
+    for (const image of rendersOf(style)) {
+      assert.deepEqual(jpegSize(root + image.src), { width: RENDER_SIZE.width, height: RENDER_SIZE.height }, image.src);
+    }
+  }
 });
 
 test('?style=... seul ouvre la 3D avec les réglages du rendu', () => {
