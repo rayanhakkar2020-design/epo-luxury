@@ -21,6 +21,7 @@ import addon_utils  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from furniture import add_furniture  # noqa: E402  (même dossier que ce script)
+from garden import add_garden  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TEXTURES = ROOT / "assets" / "textures"
@@ -455,7 +456,8 @@ def build_room(look):
     box("Traverse_haut", (bay_w, 0.08, 0.06), (0, half_d + 0.02, bay_h - 0.03), frame)
     box("Traverse_bas", (bay_w, 0.08, 0.04), (0, half_d + 0.02, 0.02), frame)
     glass = plane("Verre", (bay_w, bay_h), (0, half_d + 0.04, bay_h / 2), (math.pi / 2, 0, 0), glass_material())
-    outside = plane("Dehors", (bay_w + 6, bay_h + 3), (0, half_d + 2.5, bay_h / 2 + 0.3), (math.pi / 2, 0, 0), garden)
+    # Toile de fond lointaine (ciel, horizon, rideau d'arbres) derrière le jardin en relief.
+    outside = plane("Dehors", (40, 14), (0, half_d + 12.5, 4.0), (math.pi / 2, 0, 0), garden)
     # Le soleil traverse la vitre et le décor extérieur : seuls murs et menuiseries font ombre.
     glass.visible_shadow = False
     outside.visible_shadow = False
@@ -579,6 +581,7 @@ def main():
     scene = reset_scene()
     build_room(look)
     add_furniture(args.scene)
+    add_garden()
     add_sun()
     add_camera(scene, args.view)
     configure_render(scene, args)
