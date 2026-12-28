@@ -10,6 +10,7 @@ import math
 import bpy
 
 BEVEL_WIDTH = 0.025  # arêtes adoucies : un meuble réel n'a pas d'angle vif
+FABRIC_WEAVE_SCALE = 900.0  # trame du tissu : très fine, visible seulement en lumière rasante
 
 
 def material(name, color, roughness=0.6, metallic=0.0, coat=0.0):
@@ -22,6 +23,24 @@ def material(name, color, roughness=0.6, metallic=0.0, coat=0.0):
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Coat Weight"].default_value = coat
+    return mat
+
+
+def fabric(name, color):
+    """Tissu mat avec reflet velouté et trame en relief (bruit très fin sur la normale)."""
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    mat = material(name, color, roughness=0.95)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Sheen Weight"].default_value = 0.4
+    weave = nodes.new("ShaderNodeTexNoise")
+    weave.inputs["Scale"].default_value = FABRIC_WEAVE_SCALE
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 0.0005
+    links.new(weave.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
@@ -38,9 +57,9 @@ def abat_jour():
 
 def palette():
     return {
-        "lin": material("Lin", (0.55, 0.5, 0.43), roughness=0.9),
-        "coussin": material("Coussin", (0.42, 0.36, 0.3), roughness=0.95),
-        "drap": material("Drap", (0.85, 0.84, 0.8), roughness=0.95),
+        "lin": fabric("Lin", (0.55, 0.5, 0.43)),
+        "coussin": fabric("Coussin", (0.42, 0.36, 0.3)),
+        "drap": fabric("Drap", (0.85, 0.84, 0.8)),
         "chene": material("Chene", (0.32, 0.2, 0.11), roughness=0.5),
         "noyer": material("Noyer", (0.12, 0.07, 0.04), roughness=0.45, coat=0.4),
         "pierre": material("Pierre", (0.78, 0.76, 0.72), roughness=0.25, coat=0.6),
@@ -50,7 +69,7 @@ def palette():
         "miroir": material("Miroir", (0.95, 0.95, 0.95), roughness=0.0, metallic=1.0),
         "cuir": material("Cuir", (0.05, 0.04, 0.035), roughness=0.4, coat=0.5),
         "rouge": material("Armoire", (0.5, 0.05, 0.04), roughness=0.35, coat=0.6),
-                "abat_jour": abat_jour(),
+        "abat_jour": abat_jour(),
     }
 
 
