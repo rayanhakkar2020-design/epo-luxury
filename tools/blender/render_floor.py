@@ -21,6 +21,7 @@ import addon_utils  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from furniture import add_furniture  # noqa: E402  (même dossier que ce script)
+from decor import add_decor  # noqa: E402
 from garden import add_garden  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -581,6 +582,7 @@ def main():
     scene = reset_scene()
     build_room(look)
     add_furniture(args.scene)
+    add_decor(args.scene)
     add_garden()
     add_sun()
     add_camera(scene, args.view)
