@@ -224,9 +224,9 @@ def exterior_material():
 
 
 SUN_DISK_DEG = 0.6  # rayon apparent du disque (un peu plus que le vrai soleil, pour l'éclat)
-SUN_HALO_DEG = 4.0  # halo autour du disque
-SUN_DISK_STRENGTH = 300.0
-SUN_HALO_STRENGTH = 4.0
+SUN_HALO_DEG = 2.5  # halo autour du disque
+SUN_DISK_STRENGTH = 200.0
+SUN_HALO_STRENGTH = 1.5
 
 
 def sun_direction():
