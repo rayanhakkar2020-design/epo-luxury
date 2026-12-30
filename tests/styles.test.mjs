@@ -34,9 +34,10 @@ test('toutes les photos et textures référencées existent', () => {
 test('chaque rendu a sa vue 3D de la pièce et son gros plan (tools/blender/render-all.mjs)', () => {
   for (const style of STYLES) {
     const renders = rendersOf(style);
-    assert.equal(renders.length, 2);
+    assert.equal(renders.length, 3); // la pièce, le gros plan, l'ambiance du soir
     for (const image of renders) assert.ok(existsSync(root + image.src), image.src);
-    assert.notEqual(renders[0].tag, renders[1].tag);
+    assert.equal(new Set(renders.map((image) => image.tag)).size, renders.length);
+    assert.match(renders[2].src, /-soir\.jpg$/);
   }
 });
 

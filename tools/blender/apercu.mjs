@@ -19,16 +19,18 @@ mkdirSync(`${outDir}/img`, { recursive: true });
 const cards = STYLES.filter((style) => existsSync(`${beforeDir}/${style.id}.jpg`)).map((style) => {
   copyFileSync(`${beforeDir}/${style.id}.jpg`, `${outDir}/img/${style.id}-avant.jpg`);
   copyFileSync(`${root}assets/img/rendus-3d/${style.id}.jpg`, `${outDir}/img/${style.id}-apres.jpg`);
-  const detail = `${root}assets/img/rendus-3d/${style.id}-detail.jpg`;
-  const hasDetail = existsSync(detail);
-  if (hasDetail) copyFileSync(detail, `${outDir}/img/${style.id}-detail.jpg`);
-  const detailFigure = hasDetail
-    ? `<figure><img src="img/${style.id}-detail.jpg" alt="${escape(style.name)}, gros plan" loading="lazy" width="1080" height="1350"><figcaption class="new">Gros plan</figcaption></figure>`
-    : '';
-  return `<section><h2>${escape(style.name)}</h2><div class="pair${hasDetail ? ' pair--3' : ''}">
+  // Vues supplémentaires présentes sur disque : gros plan, ambiance du soir.
+  const extras = [['detail', 'Gros plan'], ['soir', 'Le soir']]
+    .filter(([suffix]) => existsSync(`${root}assets/img/rendus-3d/${style.id}-${suffix}.jpg`))
+    .map(([suffix, label]) => {
+      copyFileSync(`${root}assets/img/rendus-3d/${style.id}-${suffix}.jpg`, `${outDir}/img/${style.id}-${suffix}.jpg`);
+      return `<figure><img src="img/${style.id}-${suffix}.jpg" alt="${escape(style.name)}, ${label.toLowerCase()}" loading="lazy" width="1080" height="1350"><figcaption class="new">${label}</figcaption></figure>`;
+    });
+  const columns = 2 + extras.length;
+  return `<section><h2>${escape(style.name)}</h2><div class="pair${columns > 2 ? ` pair--${columns}` : ''}">
 <figure><img src="img/${style.id}-avant.jpg" alt="${escape(style.name)}, avant" loading="lazy" width="1080" height="1350"><figcaption>Avant</figcaption></figure>
 <figure><img src="img/${style.id}-apres.jpg" alt="${escape(style.name)}, après" loading="lazy" width="1080" height="1350"><figcaption class="new">Après</figcaption></figure>
-${detailFigure}
+${extras.join('\n')}
 </div></section>`;
 });
 
@@ -48,7 +50,8 @@ header strong{color:var(--gold)}
 h2{font:500 26px/1.1 'Cormorant Garamond',serif;margin:28px 0 10px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .pair--3{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:600px){.pair--3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair--3 figure:last-child{grid-column:1/-1}}
+.pair--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.pair--3,.pair--4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair--3 figure:last-child{grid-column:1/-1}}
 figure{margin:0;position:relative}
 img{width:100%;height:auto;display:block;border-radius:10px}
 figcaption{position:absolute;top:10px;left:10px;padding:3px 12px;border-radius:99px;background:#121110cc;font-size:13px;color:var(--mute)}

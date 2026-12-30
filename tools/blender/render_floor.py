@@ -22,6 +22,7 @@ from mathutils import Vector  # noqa: E402
 
 from furniture import add_furniture  # noqa: E402  (même dossier que ce script)
 from decor import add_decor  # noqa: E402
+from evening import apply_evening  # noqa: E402
 from garden import add_garden  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +42,7 @@ def parse_args():
     parser.add_argument("--percent", type=int, default=100)
     parser.add_argument("--view", choices=("piece", "detail"), default="piece", help="vue d'ensemble ou gros plan rasant")
     parser.add_argument("--scene", default="vide", help="mobilier : salon, chambre, cuisine… (furniture.py)")
+    parser.add_argument("--mood", choices=("jour", "soir"), default="jour", help="lumière du jour ou ambiance du soir (evening.py)")
     return parser.parse_args(argv)
 
 
@@ -485,6 +487,7 @@ def build_room(look):
     for x in (-1.8, 1.8):
         for y in (-2.4, -0.4, 1.6):
             copy = template.copy()
+            copy.name = f"Spot_{x:+.1f}_{y:+.1f}"
             copy.location = (x, y, ROOM_H - 0.006)
             bpy.context.collection.objects.link(copy)
     bpy.data.objects.remove(template)
@@ -502,11 +505,13 @@ def build_room(look):
     # Lumière du jour : grande source douce dans le puits et devant la baie.
     bpy.ops.object.light_add(type="AREA", location=(0, sk_y, ROOM_H + 0.5))
     skylight = bpy.context.active_object
+    skylight.name = "Lumiere_puits"
     skylight.data.shape = "RECTANGLE"
     skylight.data.size, skylight.data.size_y = sk_w, sk_d
     skylight.data.energy = 240  # ciel diffus : le soleil apporte le reste
     bpy.ops.object.light_add(type="AREA", location=(0, half_d + 0.6, bay_h / 2), rotation=(math.pi / 2, 0, 0))
     bay_light = bpy.context.active_object
+    bay_light.name = "Lumiere_baie"
     bay_light.data.shape = "RECTANGLE"
     bay_light.data.size, bay_light.data.size_y = bay_w, bay_h
     bay_light.data.energy = 110
@@ -587,6 +592,8 @@ def main():
     add_sun()
     add_camera(scene, args.view)
     configure_render(scene, args)
+    if args.mood == "soir":
+        apply_evening(scene)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(write_still=True)
     print(json.dumps({"out": str(args.out), "res": args.res, "samples": args.samples}))
