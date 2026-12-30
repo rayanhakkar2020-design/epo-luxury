@@ -154,7 +154,7 @@ export const STYLES = Object.freeze([
 // Rendu photoréaliste Blender (tools/blender/render-all.mjs), affiché après les photos.
 export const RENDER_SIZE = Object.freeze({ width: 1080, height: 1350 });
 
-/** Images du rendu 3D photoréaliste d'un style : la pièce entière, puis un gros plan rasant du sol. */
+/** Images du rendu 3D photoréaliste d'un style : la pièce entière, un gros plan rasant du sol, puis la pièce le soir. */
 export function rendersOf(style) {
   return Object.freeze([
     Object.freeze({
@@ -170,6 +170,13 @@ export function rendersOf(style) {
       alt: `Rendu 3D, gros plan : reflets et profondeur de la résine ${style.name}`,
       isRender: true,
       tag: 'Rendu 3D · gros plan',
+    }),
+    Object.freeze({
+      src: `assets/img/rendus-3d/${style.id}-soir.jpg`,
+      ...RENDER_SIZE,
+      alt: `Rendu 3D, ambiance du soir : la résine ${style.name} sous les spots et les lampes`,
+      isRender: true,
+      tag: 'Rendu 3D · ambiance du soir',
     }),
   ]);
 }

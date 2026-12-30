@@ -28,14 +28,18 @@ const samples = process.env.SAMPLES || '64';
 const wanted = process.argv.slice(2);
 const styles = wanted.length ? STYLES.filter((style) => wanted.includes(style.id)) : STYLES;
 
-// Deux vues par rendu : la pièce entière et un gros plan rasant du sol.
-const VIEWS = [
-  ['piece', ''],
-  ['detail', '-detail'],
+// Trois images par rendu : [nom, vue caméra, ambiance, suffixe du fichier].
+// VUES=soir (ou piece,detail) ne refait que les images demandées.
+const ALL_VIEWS = [
+  ['piece', 'piece', 'jour', ''],
+  ['detail', 'detail', 'jour', '-detail'],
+  ['soir', 'piece', 'soir', '-soir'],
 ];
+const onlyViews = process.env.VUES ? process.env.VUES.split(',') : null;
+const VIEWS = ALL_VIEWS.filter(([name]) => !onlyViews || onlyViews.includes(name));
 
 for (const style of styles) {
-  for (const [view, suffix] of VIEWS) {
+  for (const [name, view, mood, suffix] of VIEWS) {
     const started = Date.now();
     const out = `${root}assets/img/rendus-3d/${style.id}${suffix}.jpg`;
     const result = spawnSync(
@@ -48,14 +52,15 @@ for (const style of styles) {
         '--res', '1080', '1350',
         '--scene', sceneFor(style),
         '--view', view,
+        '--mood', mood,
       ],
       { encoding: 'utf8' },
     );
     if (result.status !== 0) {
-      console.error(`Échec du rendu ${style.id} (${view}) :\n${result.stderr.slice(-2000)}`);
+      console.error(`Échec du rendu ${style.id} (${name}) :\n${result.stderr.slice(-2000)}`);
       process.exitCode = 1;
       continue;
     }
-    console.log(`${style.id} ${view} : ${Math.round((Date.now() - started) / 1000)} s`);
+    console.log(`${style.id} ${name} : ${Math.round((Date.now() - started) / 1000)} s`);
   }
 }

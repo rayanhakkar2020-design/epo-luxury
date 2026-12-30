@@ -21,7 +21,7 @@ BLENDER_PYTHON=.venv-blender/bin/python node tools/blender/render-all.mjs       
 BLENDER_PYTHON=.venv-blender/bin/python node tools/blender/render-all.mjs rose noir-or # seulement ceux-là
 ```
 
-Deux images par rendu (la pièce, puis un gros plan `-detail`), en 1080 × 1350 : environ 3 minutes par image sur un processeur 4 cœurs, soit un peu plus d'une heure pour les 24. Réglages de la pièce (dimensions, lumière, caméra) : `tools/blender/render_floor.py`.
+Trois images par rendu (la pièce, un gros plan `-detail`, et la pièce le soir `-soir`, voir `evening.py`) ; `VUES=soir` ne refait que les vues demandées, en 1080 × 1350 : environ 5 minutes par image sur un processeur 4 cœurs, soit environ 3 heures pour les 36. Réglages de la pièce (dimensions, lumière, caméra) : `tools/blender/render_floor.py`.
 
 ## Brancher Blender MCP sur votre ordinateur
 

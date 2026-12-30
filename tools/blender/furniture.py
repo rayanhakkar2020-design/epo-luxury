@@ -118,6 +118,7 @@ def lamp(m, x, y, height=1.6):
     bpy.ops.object.shade_smooth()
     bpy.ops.object.light_add(type="POINT", location=(x, y, height))
     bulb = bpy.context.active_object
+    bulb.name = "Ampoule_lampadaire"
     bulb.data.energy = 25
     bulb.data.color = (1.0, 0.82, 0.6)
     bulb.data.shadow_soft_size = 0.08

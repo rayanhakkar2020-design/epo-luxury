@@ -50,7 +50,7 @@ function carousel(style, eager) {
   update();
   root.append(
     el('div', { class: 'carousel__dots' }, dots),
-    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + 2 rendus 3D · glissez ←` }),
+    el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + ${rendersOf(style).length} rendus 3D · glissez ←` }),
   );
   return root;
 }
