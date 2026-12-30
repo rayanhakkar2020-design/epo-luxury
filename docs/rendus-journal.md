@@ -29,7 +29,7 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 ### Prochaines améliorations (proposées après la séance 11)
 
 - [x] **Halo de soleil adouci sur les sols clairs** : garder l'éclat sur les sols foncés sans voiler le marbre blanc dans la vue d'ensemble.
-- [ ] **Jardin plus naturel** : buissons moins réguliers (moins « boules de buis »), gazon texturé visible dans le gros plan.
+- [x] **Jardin plus naturel** : buissons moins réguliers (moins « boules de buis »), gazon texturé visible dans le gros plan.
 - [ ] **Ambiance du soir** : une troisième vue par sol, au crépuscule, lampes et spots allumés, pour montrer la résine sous lumière artificielle.
 
 ## Journal
@@ -45,3 +45,4 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - 2026-12-27 (séance 10) : jardin en relief (tools/blender/garden.py). Pelouse, haie libre de buissons qui se chevauchent sur deux rangs, cinq arbres et trois arbustes en vrais volumes, éclairés par le soleil et par une lumière de ciel liée au seul jardin (liaison de lumière Cycles) : la pièce n'est pas plus éclairée. La toile de fond recule à 16 m et ne sert plus qu'au ciel et au lointain. Aucun arbre dans l'axe du reflet du soleil, pour garder l'éclat sur la résine. À revoir : les buissons restent un peu « boules de buis » ; un gazon plus texturé de près.
 - 2026-12-28 (séance 11) : pièces habitées (tools/blender/decor.py). Tissus avec trame en relief et reflet velouté (canapé, lit, coussins) ; coussins terracotta, ocre et crème ; plaid plié ; livres, vase et branches sèches, bougie, coupe de fruits, flacons ambrés ; plante en pot dans le coin du fond. Tout est posé sur les meubles : le sol reste dégagé. À revoir : les objets restent simples de près (pas de gros plan sur eux). Toutes les cases sont cochées : 3 nouvelles améliorations proposées ci-dessus.
 - 2026-12-29 (séance 12) : halo du soleil resserré (4° → 2,5°) et atténué (4 → 1,5), disque un peu moins fort (300 → 200). Sur les sols clairs la tache éblouissante rétrécit et les veines se lisent autour du reflet ; sur les sols foncés l'éclat reste net. À revoir : sur le blanc le reflet du soleil reste vif dans la vue d'ensemble, c'est la physique d'un sol miroir face au soleil.
+- 2026-12-30 (séance 13) : jardin plus naturel. Buissons de haie étirés et tournés au hasard, avec un second relief fin de feuilles ; trois verts différents (franc, doré, bleuté) ; un arbuste élancé tous les cinq buissons pour casser la ligne ; pelouse avec brins d'herbe en relief et bandes de tonte discrètes. À revoir : la pointe des arbustes élancés grisaille un peu contre le ciel.

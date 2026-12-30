@@ -25,6 +25,9 @@ TREES = (
 )
 # Arbustes en boule près de la baie : (x, y, rayon).
 SHRUBS = ((-2.4, 5.2, 0.45), (2.3, 5.0, 0.55), (3.1, 5.6, 0.35))
+LEAF_DETAIL_RATIO = 0.18  # taille des « feuilles » par rapport aux grosses touffes
+PLUME_EVERY = 5  # un arbuste élancé tous les cinq buissons de haie
+LAWN_STRIPE_WIDTH = 1.2  # mètres : bandes de tonte
 SKY_FILL_STRENGTH = 1400.0  # watts : la lumière du ciel sur les faces à contre-jour
 
 
@@ -63,6 +66,13 @@ def _lumpy(obj, strength, scale):
     displace.texture = texture
     displace.strength = strength
     displace.texture_coords = "GLOBAL"
+    # Second relief, très fin : des feuilles, pas une surface lisse.
+    leaves = bpy.data.textures.new(f"{obj.name}_feuilles", type="CLOUDS")
+    leaves.noise_scale = scale * LEAF_DETAIL_RATIO
+    fine = obj.modifiers.new("Feuilles", "DISPLACE")
+    fine.texture = leaves
+    fine.strength = strength * LEAF_DETAIL_RATIO * 1.5
+    fine.texture_coords = "GLOBAL"
 
 
 def _link(obj, collection, material):
@@ -73,36 +83,70 @@ def _link(obj, collection, material):
     bpy.ops.object.shade_smooth()
 
 
-def _crown(name, location, radius, height, collection, material):
+def _crown(name, location, radius, height, collection, material, rng=None):
+    """Houppier ou buisson ; avec `rng`, forme un peu étirée et tournée au hasard."""
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5, radius=radius, location=location)
     crown = bpy.context.active_object
     crown.name = name
-    crown.scale = (1.0, 1.0, height / (2 * radius))
+    stretch_x, stretch_y = (rng.uniform(0.8, 1.35), rng.uniform(0.8, 1.2)) if rng else (1.0, 1.0)
+    crown.scale = (stretch_x, stretch_y, height / (2 * radius))
+    if rng:
+        crown.rotation_euler = (rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.uniform(0, math.pi))
     _lumpy(crown, radius * 0.35, radius * 0.45)
     _link(crown, collection, material)
     return crown
 
 
-def _hedge(collection, material):
-    """Haie libre : une rangée de buissons ronds qui se chevauchent, de tailles variées."""
+def _hedge(collection, materials, plume_material):
+    """Haie libre : buissons de formes et de verts variés, avec quelques arbustes élancés."""
     rng = random.Random(HEDGE_SEED)
     x = -LAWN_SIZE[0] / 2
     i = 0
     while x < LAWN_SIZE[0] / 2:
         radius = rng.uniform(0.45, 0.75)
-        height = HEDGE_HEIGHT * rng.uniform(0.75, 1.2)
+        height = HEDGE_HEIGHT * rng.uniform(0.7, 1.25)
         y = HEDGE_Y + (0.35 if i % 2 else -0.25) + rng.uniform(-0.15, 0.15)  # deux rangs en quinconce
-        _crown(f"Haie_{i}", (x, y, height * 0.5), radius, height, collection, material)
+        if i % PLUME_EVERY == PLUME_EVERY - 1:
+            # Arbuste élancé (type graminée ou cyprès nain) qui casse la ligne de la haie.
+            tall = HEDGE_HEIGHT * rng.uniform(1.5, 1.9)
+            _crown(f"Plume_{i}", (x, y + 0.2, tall * 0.5), radius * 0.42, tall, collection, plume_material, rng)
+        else:
+            _crown(f"Haie_{i}", (x, y, height * 0.5), radius, height, collection, rng.choice(materials), rng)
         x += radius * rng.uniform(0.7, 0.95)  # les buissons se chevauchent : une haie continue
         i += 1
 
 
 def _lawn(collection):
-    """Pelouse : vert qui varie par plaques, légèrement en relief."""
+    """Pelouse : plaques de vert, bandes de tonte discrètes et brins d'herbe en relief."""
     mat = _foliage_material("Pelouse", (0.06, 0.14, 0.03), (0.16, 0.3, 0.07))
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
     bsdf.inputs["Subsurface Weight"].default_value = 0.0
     bsdf.inputs["Roughness"].default_value = 0.95
+    patches = next(n for n in nodes if n.bl_idname == "ShaderNodeTexNoise")
+    ramp = next(n for n in nodes if n.bl_idname == "ShaderNodeValToRGB")
+    stripes = nodes.new("ShaderNodeTexWave")
+    stripes.wave_type, stripes.bands_direction = "BANDS", "X"
+    stripes.inputs["Scale"].default_value = 1.0 / LAWN_STRIPE_WIDTH
+    # L'objet est mis à l'échelle de la pelouse : on travaille en coordonnées monde pour des bandes en mètres.
+    geometry = nodes.new("ShaderNodeNewGeometry")
+    links.new(geometry.outputs["Position"], stripes.inputs["Vector"])
+    links.new(geometry.outputs["Position"], patches.inputs["Vector"])
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "FLOAT"
+    mix.inputs["Factor"].default_value = 0.25  # bandes à peine visibles
+    links.new(patches.outputs["Fac"], mix.inputs["A"])
+    links.new(stripes.outputs["Fac"], mix.inputs["B"])
+    links.new(mix.outputs["Result"], ramp.inputs["Fac"])
+    blades = nodes.new("ShaderNodeTexNoise")
+    blades.inputs["Scale"].default_value = 260.0
+    blades.inputs["Detail"].default_value = 4.0
+    links.new(geometry.outputs["Position"], blades.inputs["Vector"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.8
+    bump.inputs["Distance"].default_value = 0.01
+    links.new(blades.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 3.6 + LAWN_SIZE[1] / 2, -0.02))
     lawn = bpy.context.active_object
     lawn.name = "Pelouse"
@@ -132,9 +176,15 @@ def add_garden():
     bpy.context.scene.collection.children.link(collection)
     leaves = _foliage_material("Feuillage", (0.05, 0.13, 0.03), (0.3, 0.45, 0.12))
     hedge_leaves = _foliage_material("Feuillage_haie", (0.02, 0.07, 0.02), (0.12, 0.24, 0.05))
+    hedge_variants = (
+        hedge_leaves,
+        _foliage_material("Feuillage_haie_dore", (0.05, 0.09, 0.02), (0.22, 0.28, 0.07)),
+        _foliage_material("Feuillage_haie_bleute", (0.025, 0.065, 0.03), (0.1, 0.21, 0.08)),
+    )
+    plume = _foliage_material("Feuillage_plume", (0.02, 0.05, 0.02), (0.08, 0.16, 0.05))
     bark = _simple("Ecorce", (0.08, 0.06, 0.045), 0.9)
     _lawn(collection)
-    _hedge(collection, hedge_leaves)
+    _hedge(collection, hedge_variants, plume)
     for i, (x, y, height, radius) in enumerate(TREES):
         trunk_h = height * 0.3
         bpy.ops.mesh.primitive_cylinder_add(radius=0.11, depth=trunk_h, location=(x, y, trunk_h / 2), vertices=12)
