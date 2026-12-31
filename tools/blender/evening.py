@@ -27,6 +27,7 @@ LAMP_SHADE_GLOW = 5.0
 SPOT_WATTS = 140.0
 SPOT_CONE_DEG = 70.0
 EVENING_EXPOSURE = 0.0
+NIGHT_GLASS_IOR = 1.45  # le soir, la pièce allumée se reflète dans la baie, comme en vrai
 
 
 def _dusk_exterior():
@@ -86,7 +87,14 @@ def _spot_beams():
         beam.data.shadow_soft_size = 0.03
 
 
+def _night_glass():
+    glass = bpy.data.materials.get("Verre")
+    if glass:
+        glass.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = NIGHT_GLASS_IOR
+
+
 def apply_evening(scene):
+    _night_glass()
     _dusk_exterior()
     _dusk_skylight()
     _dim_daylight()

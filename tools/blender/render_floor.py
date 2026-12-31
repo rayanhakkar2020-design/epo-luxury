@@ -278,13 +278,17 @@ def add_sun_disk(nodes, links):
     return glow
 
 
+GLASS_IOR = 1.15  # 1,45 pour un verre ordinaire
+
+
 def glass_material():
     mat = bpy.data.materials.new("Verre")
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (0.9, 0.95, 0.97, 1)
     bsdf.inputs["Roughness"].default_value = 0.0
     bsdf.inputs["Transmission Weight"].default_value = 1.0
-    bsdf.inputs["IOR"].default_value = 1.45
+    # Verre anti-reflet : le reflet de la pièce claire grisaillait la haie et le ciel derrière la baie.
+    bsdf.inputs["IOR"].default_value = GLASS_IOR
     return mat
 
 

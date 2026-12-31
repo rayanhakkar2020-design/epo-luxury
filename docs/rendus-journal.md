@@ -34,7 +34,7 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 
 ### Prochaines améliorations (proposées après la séance 14)
 
-- [ ] **Pointe des arbustes élancés** : supprimer le gris contre le ciel (feuillage plus dense en haut).
+- [x] **Pointe des arbustes élancés** : supprimer le gris contre le ciel (feuillage plus dense en haut).
 - [ ] **Reflets des spots au sol le soir** : petites flaques de lumière plus marquées sous chaque spot sur les sols clairs.
 - [ ] **Mise en avant dans l'application** : un bouton « Jour / Soir » sur chaque carte pour basculer directement entre les deux ambiances.
 
@@ -53,3 +53,4 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - 2026-12-29 (séance 12) : halo du soleil resserré (4° → 2,5°) et atténué (4 → 1,5), disque un peu moins fort (300 → 200). Sur les sols clairs la tache éblouissante rétrécit et les veines se lisent autour du reflet ; sur les sols foncés l'éclat reste net. À revoir : sur le blanc le reflet du soleil reste vif dans la vue d'ensemble, c'est la physique d'un sol miroir face au soleil.
 - 2026-12-30 (séance 13) : jardin plus naturel. Buissons de haie étirés et tournés au hasard, avec un second relief fin de feuilles ; trois verts différents (franc, doré, bleuté) ; un arbuste élancé tous les cinq buissons pour casser la ligne ; pelouse avec brins d'herbe en relief et bandes de tonte discrètes. À revoir : la pointe des arbustes élancés grisaille un peu contre le ciel.
 - 2026-12-30 (séance 14) : ambiance du soir (tools/blender/evening.py, `--mood soir`). Troisième image par sol (`<id>-soir.jpg`) : soleil éteint, ciel bleu nuit avec lueur orangée à l'horizon, jardin en silhouette, puits de lumière bleu nuit, lampadaire allumé et un vrai faisceau chaud (2700 K) sous chacun des 6 spots ; exposition remontée. Le carrousel montre désormais 3 rendus 3D par sol. render-all.mjs accepte VUES=soir pour ne refaire que ces images. À revoir : sur les sols clairs, les flaques de lumière sous les spots restent discrètes.
+- 2026-12-31 (séance 15) : pointe des arbustes élancés. Diagnostic : le gris venait surtout du reflet de la pièce claire dans la baie (vérifié avec une vitre sans reflet). Vitre anti-reflet le jour (IOR 1,15, `GLASS_IOR`), reflet normal gardé le soir (`NIGHT_GLASS_IOR`). Feuillage moins brillant (`FOLIAGE_SPECULAR` 0,12), arbustes élancés d'un vert plus franc, trois touffes serrées sur leur pointe (sans changer la disposition de la haie). 24 vues de jour refaites. À revoir : les vues du soir n'ont pas été refaites (jardin en silhouette, différence invisible) ; elles prendront les touffes au prochain rendu complet.

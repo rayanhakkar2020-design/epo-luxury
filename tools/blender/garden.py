@@ -25,6 +25,8 @@ TREES = (
 )
 # Arbustes en boule près de la baie : (x, y, rayon).
 SHRUBS = ((-2.4, 5.2, 0.45), (2.3, 5.0, 0.55), (3.1, 5.6, 0.35))
+PLUME_TIP_OFFSETS = ((0.0, 0.0, 0.93), (-0.12, 0.05, 0.84), (0.13, -0.04, 0.8))  # x, y en rayons ; z en hauteur
+FOLIAGE_SPECULAR = 0.12  # 0,5 par défaut dans Blender
 LEAF_DETAIL_RATIO = 0.18  # taille des « feuilles » par rapport aux grosses touffes
 PLUME_EVERY = 5  # un arbuste élancé tous les cinq buissons de haie
 LAWN_STRIPE_WIDTH = 1.2  # mètres : bandes de tonte
@@ -36,7 +38,9 @@ def _foliage_material(name, dark, light):
     mat = bpy.data.materials.new(name)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.75
+    bsdf.inputs["Roughness"].default_value = 0.88
+    # Feuillage vu de loin : presque mat. Un reflet fort blanchit les cimes au soleil et grise le haut contre le ciel.
+    bsdf.inputs["Specular IOR Level"].default_value = FOLIAGE_SPECULAR
     bsdf.inputs["Subsurface Weight"].default_value = 0.15
     noise = nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 6.0
@@ -110,6 +114,10 @@ def _hedge(collection, materials, plume_material):
             # Arbuste élancé (type graminée ou cyprès nain) qui casse la ligne de la haie.
             tall = HEDGE_HEIGHT * rng.uniform(1.5, 1.9)
             _crown(f"Plume_{i}", (x, y + 0.2, tall * 0.5), radius * 0.42, tall, collection, plume_material, rng)
+            # Touffes serrées sur la pointe : une cime feuillue, pas un sommet lisse qui grisaille contre le ciel.
+            for k, offset in enumerate(PLUME_TIP_OFFSETS):
+                tip = (x + offset[0] * radius, y + 0.2 + offset[1] * radius, tall * offset[2])
+                _crown(f"Plume_{i}_cime_{k}", tip, radius * 0.24, radius * 0.5, collection, plume_material)  # sans rng : la haie garde sa disposition
         else:
             _crown(f"Haie_{i}", (x, y, height * 0.5), radius, height, collection, rng.choice(materials), rng)
         x += radius * rng.uniform(0.7, 0.95)  # les buissons se chevauchent : une haie continue
@@ -181,7 +189,7 @@ def add_garden():
         _foliage_material("Feuillage_haie_dore", (0.05, 0.09, 0.02), (0.22, 0.28, 0.07)),
         _foliage_material("Feuillage_haie_bleute", (0.025, 0.065, 0.03), (0.1, 0.21, 0.08)),
     )
-    plume = _foliage_material("Feuillage_plume", (0.02, 0.05, 0.02), (0.08, 0.16, 0.05))
+    plume = _foliage_material("Feuillage_plume", (0.025, 0.08, 0.022), (0.09, 0.21, 0.05))  # vert franc : un vert sourd grisaille à contre-jour
     bark = _simple("Ecorce", (0.08, 0.06, 0.045), 0.9)
     _lawn(collection)
     _hedge(collection, hedge_variants, plume)
