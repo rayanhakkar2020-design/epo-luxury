@@ -24,9 +24,10 @@ DUSK_AMBIENT_COLOR = (0.55, 0.65, 1.0)
 WARM_WHITE = (1.0, 0.76, 0.5)  # ampoule à 2700 K
 LAMP_BULB_WATTS = 90.0
 LAMP_SHADE_GLOW = 5.0
-SPOT_WATTS = 140.0
-SPOT_CONE_DEG = 70.0
-EVENING_EXPOSURE = 0.0
+SPOT_WATTS = 240.0
+SPOT_CONE_DEG = 52.0  # faisceau resserré : une flaque de lumière sous chaque spot
+SPOT_BLEND = 0.45  # bord doux, comme un vrai spot
+EVENING_EXPOSURE = 0.4
 NIGHT_GLASS_IOR = 1.45  # le soir, la pièce allumée se reflète dans la baie, comme en vrai
 
 
@@ -83,7 +84,7 @@ def _spot_beams():
         beam.data.energy = SPOT_WATTS
         beam.data.color = WARM_WHITE
         beam.data.spot_size = math.radians(SPOT_CONE_DEG)
-        beam.data.spot_blend = 0.5
+        beam.data.spot_blend = SPOT_BLEND
         beam.data.shadow_soft_size = 0.03
 
 

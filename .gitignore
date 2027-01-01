@@ -2,3 +2,4 @@
 .claude/ecc/
 .dream-loop/
 .apercu/
+__pycache__/
