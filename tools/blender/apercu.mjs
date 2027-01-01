@@ -1,6 +1,7 @@
 // Construit la page « Vérifier les rendus » : avant / après de la dernière séance.
 // Usage : node tools/blender/apercu.mjs <dossier-avant> <dossier-sortie> "<titre de la séance>" "<ce qui a changé>"
 // Les images « après » sont celles de assets/img/rendus-3d/. La page est ensuite publiée en lien privé.
+// VUE=soir (ou detail) compare cette vue-là : <dossier-avant>/<id>-soir.jpg contre le nouveau rendu du soir.
 
 import { copyFileSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +17,10 @@ const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCode
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(`${outDir}/img`, { recursive: true });
-const cards = STYLES.filter((style) => existsSync(`${beforeDir}/${style.id}.jpg`)).map((style) => {
-  copyFileSync(`${beforeDir}/${style.id}.jpg`, `${outDir}/img/${style.id}-avant.jpg`);
-  copyFileSync(`${root}assets/img/rendus-3d/${style.id}.jpg`, `${outDir}/img/${style.id}-apres.jpg`);
+const compared = process.env.VUE ? `-${process.env.VUE}` : '';
+const cards = STYLES.filter((style) => existsSync(`${beforeDir}/${style.id}${compared}.jpg`)).map((style) => {
+  copyFileSync(`${beforeDir}/${style.id}${compared}.jpg`, `${outDir}/img/${style.id}-avant.jpg`);
+  copyFileSync(`${root}assets/img/rendus-3d/${style.id}${compared}.jpg`, `${outDir}/img/${style.id}-apres.jpg`);
   // Vues supplémentaires présentes sur disque : gros plan, ambiance du soir.
   const extras = [['detail', 'Gros plan'], ['soir', 'Le soir']]
     .filter(([suffix]) => existsSync(`${root}assets/img/rendus-3d/${style.id}-${suffix}.jpg`))
