@@ -458,3 +458,31 @@ h1 em, h2 em { color: var(--gold-bright); font-style: italic; }
   letter-spacing: 0.08em;
   backdrop-filter: blur(6px);
 }
+
+/* Bouton « Jour / Soir » : bascule directe entre les deux ambiances du rendu 3D */
+.mood-toggle {
+  position: absolute;
+  top: calc(var(--topbar-h) + 40px);
+  right: calc(var(--gutter) + 10px); /* laisse la barre de progression libre */
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(18, 17, 16, 0.7);
+  backdrop-filter: blur(6px);
+}
+.mood-toggle__btn {
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.mood-toggle__btn[aria-pressed='true'] { background: var(--gold); color: var(--ink); }
+.mood-toggle__btn:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }

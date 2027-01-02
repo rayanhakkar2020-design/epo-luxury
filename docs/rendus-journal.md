@@ -36,7 +36,13 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 
 - [x] **Pointe des arbustes élancés** : supprimer le gris contre le ciel (feuillage plus dense en haut).
 - [x] **Reflets des spots au sol le soir** : petites flaques de lumière plus marquées sous chaque spot sur les sols clairs.
-- [ ] **Mise en avant dans l'application** : un bouton « Jour / Soir » sur chaque carte pour basculer directement entre les deux ambiances.
+- [x] **Mise en avant dans l'application** : un bouton « Jour / Soir » sur chaque carte pour basculer directement entre les deux ambiances.
+
+### Prochaines améliorations (proposées après la séance 17)
+
+- [ ] **Gros plan du soir** : une quatrième vue, le gros plan rasant sous les spots allumés (reflets chauds dans la résine de près).
+- [ ] **Reflets des spots sur les sols foncés** : un léger halo autour des reflets, pour que la lumière du soir se lise aussi sur les résines noires.
+- [ ] **Fondu Jour → Soir dans l'application** : passer d'une ambiance à l'autre en fondu enchaîné sur place, au lieu de faire glisser les images.
 
 ## Journal
 
@@ -55,3 +61,4 @@ Lien de vérification (privé, même adresse à chaque séance) : https://claude
 - 2026-12-30 (séance 14) : ambiance du soir (tools/blender/evening.py, `--mood soir`). Troisième image par sol (`<id>-soir.jpg`) : soleil éteint, ciel bleu nuit avec lueur orangée à l'horizon, jardin en silhouette, puits de lumière bleu nuit, lampadaire allumé et un vrai faisceau chaud (2700 K) sous chacun des 6 spots ; exposition remontée. Le carrousel montre désormais 3 rendus 3D par sol. render-all.mjs accepte VUES=soir pour ne refaire que ces images. À revoir : sur les sols clairs, les flaques de lumière sous les spots restent discrètes.
 - 2026-12-31 (séance 15) : pointe des arbustes élancés. Diagnostic : le gris venait surtout du reflet de la pièce claire dans la baie (vérifié avec une vitre sans reflet). Vitre anti-reflet le jour (IOR 1,15, `GLASS_IOR`), reflet normal gardé le soir (`NIGHT_GLASS_IOR`). Feuillage moins brillant (`FOLIAGE_SPECULAR` 0,12), arbustes élancés d'un vert plus franc, trois touffes serrées sur leur pointe (sans changer la disposition de la haie). 24 vues de jour refaites. À revoir : les vues du soir n'ont pas été refaites (jardin en silhouette, différence invisible) ; elles prendront les touffes au prochain rendu complet.
 - 2027-01-01 (séance 16) : flaques de lumière sous les spots le soir. Faisceaux resserrés (cône 52° au lieu de 70°, bord doux 0,45) et plus puissants (240 W), exposition du soir +0,4 : chaque spot dessine une flaque chaude sur les sols clairs, la pièce reste aussi lumineuse qu'avant sur les sols foncés. Les 12 vues du soir refaites (elles prennent aussi la pointe feuillue des arbustes de la séance 15). À revoir : les flaques restent discrètes sur les sols foncés, où la résine reflète plutôt qu'elle ne diffuse.
+- 2027-01-02 (séance 17) : bouton « Jour / Soir » sur chaque carte de l'application (assets/js/app.js `moodToggle`, `moodIndex` dans styles.js, style `.mood-toggle`). Il amène directement au rendu 3D de la pièce de jour ou du soir et indique l'ambiance affichée (`aria-pressed`). Test ajouté. Aucun rendu refait. Trois nouvelles améliorations proposées.

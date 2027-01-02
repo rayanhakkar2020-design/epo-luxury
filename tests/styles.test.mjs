@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { FAMILIES, RENDER_SIZE, STYLES, findStyle, rendersOf, styleToConfig } from '../assets/js/styles.js';
+import { FAMILIES, RENDER_SIZE, STYLES, findStyle, moodIndex, rendersOf, styleToConfig } from '../assets/js/styles.js';
 import { buildQuoteMailto, normalizeConfig, parseConfig, serializeConfig, summarize, updateConfig } from '../assets/js/config.js';
 import { FINISHES, findById } from '../assets/js/options.js';
 
@@ -39,6 +39,17 @@ test('chaque rendu a sa vue 3D de la pièce et son gros plan (tools/blender/rend
     assert.equal(new Set(renders.map((image) => image.tag)).size, renders.length);
     assert.match(renders[2].src, /-soir\.jpg$/);
   }
+});
+
+test('le bouton Jour / Soir mène à la pièce de jour puis à la pièce le soir', () => {
+  const style = findStyle('noir-or');
+  const images = [...style.photos, ...rendersOf(style)];
+  const day = moodIndex(images, 'jour');
+  const evening = moodIndex(images, 'soir');
+  assert.equal(day, style.photos.length); // la pièce de jour, pas le gros plan
+  assert.match(images[day].src, /noir-or\.jpg$/);
+  assert.match(images[evening].src, /noir-or-soir\.jpg$/);
+  assert.equal(moodIndex(style.photos, 'soir'), -1);
 });
 
 /** Largeur et hauteur d'un JPEG, lues dans son en-tête SOF. */
