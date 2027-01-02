@@ -3,7 +3,7 @@
 
 import { el } from './dom.js';
 import { STEPS } from './options.js';
-import { FAMILIES, STYLES, rendersOf } from './styles.js';
+import { FAMILIES, STYLES, moodIndex, rendersOf } from './styles.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const familyLabel = (id) => FAMILIES.find((family) => family.id === id)?.label ?? '';
@@ -46,13 +46,40 @@ function carousel(style, eager) {
     const current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
   };
+  const moods = moodToggle(images, track);
   track.addEventListener('scroll', update, { passive: true });
+  track.addEventListener('scroll', moods.update, { passive: true });
   update();
   root.append(
     el('div', { class: 'carousel__dots' }, dots),
+    moods.element,
     el('p', { class: 'carousel__hint', 'aria-hidden': 'true', text: `${style.photos.length} photo${style.photos.length > 1 ? 's' : ''} + ${rendersOf(style).length} rendus 3D · glissez ←` }),
   );
   return root;
+}
+
+const MOODS = [
+  ['jour', 'Jour', 'Voir la pièce en plein jour'],
+  ['soir', 'Soir', 'Voir la pièce le soir, spots allumés'],
+];
+
+/** Bouton « Jour / Soir » : amène directement au rendu 3D de l'ambiance choisie. */
+function moodToggle(images, track) {
+  const buttons = MOODS.map(([mood, label, description]) => {
+    const target = moodIndex(images, mood);
+    const button = el('button', { type: 'button', class: 'mood-toggle__btn', 'aria-pressed': 'false', 'aria-label': description, text: label });
+    button.addEventListener('click', () => track.scrollTo({ left: target * track.clientWidth, behavior: 'smooth' }));
+    return { mood, button, target };
+  });
+  const update = () => {
+    const current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const shown = images[current];
+    for (const { mood, button } of buttons) {
+      button.setAttribute('aria-pressed', String(Boolean(shown?.isRender) && shown.mood === mood));
+    }
+  };
+  const element = el('div', { class: 'mood-toggle', role: 'group', 'aria-label': 'Ambiance du rendu 3D' }, buttons.map(({ button }) => button));
+  return { element, update };
 }
 
 function styleSlide(style, index) {

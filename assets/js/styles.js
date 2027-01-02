@@ -163,6 +163,7 @@ export function rendersOf(style) {
       alt: `Rendu 3D photoréaliste : ${style.name} dans une pièce meublée et lumineuse`,
       isRender: true,
       tag: 'Rendu 3D · non contractuel',
+      mood: 'jour',
     }),
     Object.freeze({
       src: `assets/img/rendus-3d/${style.id}-detail.jpg`,
@@ -170,6 +171,7 @@ export function rendersOf(style) {
       alt: `Rendu 3D, gros plan : reflets et profondeur de la résine ${style.name}`,
       isRender: true,
       tag: 'Rendu 3D · gros plan',
+      mood: 'jour',
     }),
     Object.freeze({
       src: `assets/img/rendus-3d/${style.id}-soir.jpg`,
@@ -177,6 +179,7 @@ export function rendersOf(style) {
       alt: `Rendu 3D, ambiance du soir : la résine ${style.name} sous les spots et les lampes`,
       isRender: true,
       tag: 'Rendu 3D · ambiance du soir',
+      mood: 'soir',
     }),
   ]);
 }
@@ -194,4 +197,9 @@ export function styleToConfig(style) {
     accent: style.look.accent,
     gloss: 'brillant',
   };
+}
+
+/** Position de la première image de rendu dans l'ambiance demandée ('jour' ou 'soir'), ou -1. */
+export function moodIndex(images, mood) {
+  return images.findIndex((image) => image.isRender && image.mood === mood);
 }
